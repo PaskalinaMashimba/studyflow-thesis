@@ -56,22 +56,50 @@ function splitCleanSentences(text: string): string[] {
 }
 
 function extractLocalTopicName(block: string, fallbackIdx: number): string {
-  const firstLine = block.split('\n')[0].trim();
-  if (firstLine.length >= 4 && firstLine.length <= 54 && !firstLine.endsWith('.')) {
+  const cleanedLines = block
+    .split('\n')
+    .map((l) => l.replace(/^Lecture\s*\d+\s*[:.-]\s*/i, '').trim())
+    .filter(Boolean);
+
+  const firstLine = cleanedLines[0] ?? '';
+  if (firstLine.length >= 6 && firstLine.length <= 58 && !firstLine.endsWith('.')) {
     return firstLine;
   }
-  const caps = block.match(/\b[A-Z][a-zA-Z0-9-]+(?:\s+[A-Z][a-zA-Z0-9-]+){0,2}\b/g) ?? [];
-  const useful = caps.find(
-    (c) => !['The', 'This', 'When', 'Where', 'In', 'Each', 'Every', 'However', 'Unlike', 'First'].includes(c) && c.length >= 4
+
+  // Extract the first meaningful subject/concept phrase from the opening sentence
+  const firstSentence = (cleanedLines.join(' ').split(/[.!?]/)[0] ?? '').trim();
+  const clauseMatch = firstSentence.match(
+    /\b(?:using|such as|including|called|for|of)\s+([A-Za-z0-9-]+\s+[A-Za-z0-9-]+(?:\s+[A-Za-z0-9-]+)?)/i
   );
-  return useful || `Core Concept ${fallbackIdx + 1}`;
+  const openingPhrase = firstSentence
+    .replace(/^(The|A|An|In contrast,|When|Unlike)\s+/i, '')
+    .split(/\b(is|are|was|provides|ensures|guarantees|separates|multiplex|require|organizes|keep|secures|frequently)\b/i)[0]
+    ?.trim();
+
+  if (openingPhrase && openingPhrase.length >= 6 && openingPhrase.length <= 54) {
+    return openingPhrase.charAt(0).toUpperCase() + openingPhrase.slice(1);
+  }
+  if (clauseMatch?.[1] && clauseMatch[1].length >= 6) {
+    return clauseMatch[1].charAt(0).toUpperCase() + clauseMatch[1].slice(1);
+  }
+  return `Core Topic ${fallbackIdx + 1}`;
 }
 
 function buildLocalStudyPlan(courseName: string, combinedText: string): GeneratedStudyPlan {
-  const paragraphs = combinedText
+  // Split into body paragraphs, skipping short standalone file-title header lines
+  const rawParagraphs = combinedText
     .split(/\n{2,}/)
     .map((p) => p.trim())
-    .filter((p) => p.length >= 45);
+    .filter((p) => p.length >= 60);
+
+  // Strip a duplicate heading line if embedded at the start of paragraph 1
+  const paragraphs = rawParagraphs.map((p) => {
+    const lines = p.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.length > 1 && lines[0].length < 80 && !lines[0].endsWith('.')) {
+      return lines.slice(1).join(' ');
+    }
+    return p;
+  });
 
   const levelProgression: Array<'beginner' | 'medium' | 'expert'> = [
     'beginner',

@@ -19,6 +19,16 @@ interface StudyTutorDrawerProps {
   onClose: () => void;
 }
 
+function renderFormattedText(text: string) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 export function StudyTutorDrawer({
   open,
   courseId,
@@ -162,7 +172,7 @@ export function StudyTutorDrawer({
           ) : (
             messages.map((m) => (
               <div key={m.id} className={`tutor-bubble ${m.role === 'user' ? 'tutor-user' : 'tutor-ai'}`}>
-                <div style={{ whiteSpace: 'pre-line' }}>{m.content}</div>
+                <div style={{ whiteSpace: 'pre-line' }}>{renderFormattedText(m.content)}</div>
                 {m.role === 'assistant' && m.citations?.length > 0 && (
                   <div className="tutor-cite">
                     Source: {m.citations.map((c) => `${c.materialTitle} (${c.authorName})`).join(' · ')}
