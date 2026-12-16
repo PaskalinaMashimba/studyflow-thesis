@@ -808,46 +808,21 @@ dialog.sf-dialog::backdrop {
 
 .auth-page {
   min-height: 100dvh;
-  display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  background: var(--bg);
-}
-
-.auth-hero {
-  background: linear-gradient(155deg, #d7eefb 0%, #b8dff5 100%);
-  color: var(--gray-dark);
-  padding: 3.5rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  border-right: 1px solid #acd4ec;
-}
-
-.auth-panel {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
-  background: var(--cream);
+  padding: 2rem 1.25rem;
+  background: linear-gradient(160deg, #d8eefb 0%, #faf7f2 60%, #f2ebe0 100%);
 }
 
 .auth-card {
   width: 100%;
-  max-width: 455px;
+  max-width: 430px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 2.1rem;
+  padding: 2.25rem 2rem;
   box-shadow: var(--shadow-md);
-}
-
-@media (max-width: 860px) {
-  .auth-page {
-    grid-template-columns: 1fr;
-  }
-  .auth-hero {
-    padding: 2rem 1.5rem;
-  }
 }
 
 .mono {
