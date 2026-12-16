@@ -1,6 +1,8 @@
 import {
   BarChart3,
   BookOpen,
+  FileText,
+  FileUp,
   LogOut,
   Menu,
   Plus,
@@ -89,17 +91,30 @@ export function Layout() {
           </div>
         </Link>
 
-        <button
-          type="button"
-          className="btn btn-accent"
-          style={{ width: '100%', marginBottom: '0.9rem' }}
-          onClick={() => {
-            setDrawerOpen(false);
-            navigate('/?new=1');
-          }}
-        >
-          <Plus size={17} aria-hidden="true" /> New Subject
-        </button>
+        <div className="stack-sm" style={{ marginBottom: '0.9rem', gap: '0.45rem' }}>
+          <button
+            type="button"
+            className="btn btn-accent"
+            style={{ width: '100%' }}
+            onClick={() => {
+              setDrawerOpen(false);
+              navigate('/?new=1');
+            }}
+          >
+            <Plus size={17} aria-hidden="true" /> New Subject
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ width: '100%' }}
+            onClick={() => {
+              setDrawerOpen(false);
+              navigate('/materials?new=1');
+            }}
+          >
+            <FileUp size={16} aria-hidden="true" /> New Material
+          </button>
+        </div>
 
         {subjects.length > 3 && (
           <div style={{ marginBottom: '0.75rem' }}>
@@ -133,6 +148,16 @@ export function Layout() {
               >
                 <BookOpen size={17} aria-hidden="true" />
                 <span>All Subjects</span>
+              </NavLink>
+            </li>
+            <li>
+              <NavLink
+                to="/materials"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={() => setDrawerOpen(false)}
+              >
+                <FileText size={17} aria-hidden="true" />
+                <span>Materials</span>
               </NavLink>
             </li>
             {filteredSubjects.map((sub) => (

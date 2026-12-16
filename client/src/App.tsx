@@ -7,6 +7,7 @@ import { ChallengesPage } from './pages/ChallengesPage';
 import { CourseWorkspacePage } from './pages/CourseWorkspacePage';
 import { DashboardPage } from './pages/DashboardPage';
 import { MaterialDetailPage } from './pages/MaterialDetailPage';
+import { MaterialsPage } from './pages/MaterialsPage';
 import { ProgressPage } from './pages/ProgressPage';
 import { QuizBuilderPage } from './pages/QuizBuilderPage';
 import { QuizRunnerPage } from './pages/QuizRunnerPage';
@@ -35,6 +36,7 @@ export function App() {
           <Route element={<ProtectedRoutes />}>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/courses/:id" element={<CourseWorkspacePage />} />
+            <Route path="/materials" element={<MaterialsPage />} />
             <Route path="/materials/:id" element={<MaterialDetailPage />} />
             <Route path="/quizzes/new" element={<QuizBuilderPage />} />
             <Route path="/quizzes/:id" element={<QuizRunnerPage />} />

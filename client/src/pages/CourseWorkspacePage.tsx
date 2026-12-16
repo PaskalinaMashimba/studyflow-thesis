@@ -90,14 +90,14 @@ interface StudyPlanResponse {
   };
 }
 
-type SubjectTab = 'plan' | 'materials' | 'quizzes' | 'progress';
+type SubjectTab = 'materials' | 'plan' | 'quizzes' | 'progress';
 
 export function CourseWorkspacePage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [data, setData] = useState<CourseDetailResponse | null>(null);
   const [plan, setPlan] = useState<StudyPlanResponse | null>(null);
-  const [tab, setTab] = useState<SubjectTab>('plan');
+  const [tab, setTab] = useState<SubjectTab>('materials');
   const [filterText, setFilterText] = useState('');
   const [loading, setLoading] = useState(true);
   const [planBusy, setPlanBusy] = useState(false);
@@ -138,7 +138,7 @@ export function CourseWorkspacePage() {
   }, [id]);
 
   useEffect(() => {
-    setTab('plan');
+    setTab('materials');
     setShowUpload(false);
     setFilterText('');
     setTutorOpen(false);
@@ -296,17 +296,8 @@ export function CourseWorkspacePage() {
         </div>
       )}
 
-      {/* 4 Clear Tabs Inside Each Subject */}
+      {/* 4 Clear Tabs Inside Each Subject: Materials -> Study Plan -> Quizzes -> Progress */}
       <div className="sf-tabs" role="tablist" aria-label="Subject sections">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'plan'}
-          className="sf-tab"
-          onClick={() => setTab('plan')}
-        >
-          Study Plan
-        </button>
         <button
           type="button"
           role="tab"
@@ -315,6 +306,15 @@ export function CourseWorkspacePage() {
           onClick={() => setTab('materials')}
         >
           Materials ({data.materials.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'plan'}
+          className="sf-tab"
+          onClick={() => setTab('plan')}
+        >
+          Study Plan
         </button>
         <button
           type="button"
@@ -332,7 +332,7 @@ export function CourseWorkspacePage() {
           className="sf-tab"
           onClick={() => setTab('progress')}
         >
-          Progress &amp; History
+          Progress
         </button>
       </div>
 
@@ -400,57 +400,37 @@ export function CourseWorkspacePage() {
                 {steps.map((step) => (
                   <article
                     key={step.id}
-                    className="card"
+                    className="card row-between"
                     style={{
                       borderLeft: `4px solid ${step.isCompleted ? 'var(--baby-blue)' : 'var(--beige-border)'}`,
                     }}
                   >
-                    <div className="row-between" style={{ alignItems: 'flex-start', marginBottom: '0.5rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm"
-                          style={{ padding: '0.15rem', minHeight: 30 }}
-                          aria-label={step.isCompleted ? `Mark Step ${step.order} incomplete` : `Mark Step ${step.order} complete`}
-                          onClick={() => void handleToggleStep(step)}
-                        >
-                          {step.isCompleted ? (
-                            <CheckCircle2 size={21} color="var(--gray-dark)" aria-hidden="true" />
-                          ) : (
-                            <Circle size={21} color="var(--text-muted)" aria-hidden="true" />
-                          )}
-                        </button>
-                        <div>
-                          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                            STEP {step.order} · {step.targetLevel.toUpperCase()}
-                            {step.bestScore !== null ? ` · Best quiz: ${step.bestScore}%` : ''}
-                          </div>
-                          <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.1rem', color: 'var(--gray-dark)' }}>
-                            {step.title}
-                          </h2>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        style={{ padding: '0.15rem', minHeight: 30 }}
+                        aria-label={step.isCompleted ? `Mark Step ${step.order} incomplete` : `Mark Step ${step.order} complete`}
+                        onClick={() => void handleToggleStep(step)}
+                      >
+                        {step.isCompleted ? (
+                          <CheckCircle2 size={21} color="var(--gray-dark)" aria-hidden="true" />
+                        ) : (
+                          <Circle size={21} color="var(--text-muted)" aria-hidden="true" />
+                        )}
+                      </button>
+                      <div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                          STEP {step.order} · {step.targetLevel.toUpperCase()}
+                          {step.bestScore !== null ? ` · ${step.bestScore}%` : ''}
                         </div>
+                        <h2 style={{ margin: '0.1rem 0 0', fontSize: '1.08rem', color: 'var(--gray-dark)' }}>
+                          {step.title}
+                        </h2>
                       </div>
-
-                      <span className={`badge ${step.isCompleted ? 'badge-medium' : 'badge-beginner'}`}>
-                        {step.isCompleted ? 'Done' : 'To Study'}
-                      </span>
                     </div>
 
-                    <p style={{ margin: '0.35rem 0 0.65rem 2.3rem', fontSize: '0.94rem', color: 'var(--text-muted)' }}>
-                      {step.summary}
-                    </p>
-
-                    {step.keyPoints.length > 0 && (
-                      <ul style={{ margin: '0 0 0.9rem 3.4rem', padding: 0, fontSize: '0.92rem' }}>
-                        {step.keyPoints.map((kp, i) => (
-                          <li key={i} style={{ marginBottom: '0.25rem' }}>
-                            {kp}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <div className="flex-wrap-gap" style={{ marginInlineStart: '2.3rem' }}>
+                    <div className="flex-wrap-gap">
                       <button
                         type="button"
                         className="btn btn-primary btn-sm"
@@ -467,6 +447,9 @@ export function CourseWorkspacePage() {
                       >
                         <MessageCircle size={14} aria-hidden="true" /> Ask AI
                       </button>
+                      <span className={`badge ${step.isCompleted ? 'badge-medium' : 'badge-beginner'}`}>
+                        {step.isCompleted ? 'Done' : 'To Study'}
+                      </span>
                     </div>
                   </article>
                 ))}
