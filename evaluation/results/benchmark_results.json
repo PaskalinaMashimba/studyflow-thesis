@@ -1,0 +1,388 @@
+{
+  "generatedAt": "2026-12-14T22:07:00.490Z",
+  "environment": {
+    "nodeVersion": "v24.15.0",
+    "platform": "win32",
+    "arch": "x64",
+    "database": "PostgreSQL 16 (Docker)"
+  },
+  "experiment1_chunking_scalability": [
+    {
+      "pages": 1,
+      "chars": 1843,
+      "words": 238,
+      "chunkCount": 1,
+      "avgChunkChars": 1843,
+      "chunkMs": 0.3,
+      "summaryFallbackMs": 3.42,
+      "quizFallbackMs": 2.01
+    },
+    {
+      "pages": 5,
+      "chars": 9094,
+      "words": 1176,
+      "chunkCount": 2,
+      "avgChunkChars": 4711,
+      "chunkMs": 0.29,
+      "summaryFallbackMs": 1.46,
+      "quizFallbackMs": 0.94
+    },
+    {
+      "pages": 15,
+      "chars": 27322,
+      "words": 3528,
+      "chunkCount": 5,
+      "avgChunkChars": 5726,
+      "chunkMs": 1.11,
+      "summaryFallbackMs": 3.03,
+      "quizFallbackMs": 2.19
+    },
+    {
+      "pages": 30,
+      "chars": 54700,
+      "words": 7056,
+      "chunkCount": 9,
+      "avgChunkChars": 6369,
+      "chunkMs": 0.84,
+      "summaryFallbackMs": 6.65,
+      "quizFallbackMs": 3.95
+    },
+    {
+      "pages": 50,
+      "chars": 91204,
+      "words": 11760,
+      "chunkCount": 15,
+      "avgChunkChars": 6386,
+      "chunkMs": 1.39,
+      "summaryFallbackMs": 9.74,
+      "quizFallbackMs": 6.15
+    },
+    {
+      "pages": 100,
+      "chars": 182470,
+      "words": 23520,
+      "chunkCount": 30,
+      "avgChunkChars": 6399,
+      "chunkMs": 2.61,
+      "summaryFallbackMs": 17.18,
+      "quizFallbackMs": 14.02
+    }
+  ],
+  "experiment2_json_retry_reliability": {
+    "totalTrials": 200,
+    "firstPassSuccess": 110,
+    "recoveredOnRetry": 75,
+    "safelyRejected": 15,
+    "recoverableTrials": 185,
+    "firstPassRatePercent": 59.5,
+    "postRetrySuccessRatePercent": 100,
+    "corruptedDataLeakRatePercent": 0,
+    "breakdown": [
+      {
+        "category": "Clean Valid JSON",
+        "trials": 40,
+        "firstPassSuccess": 40,
+        "recoveredOnRetry": 0,
+        "safelyRejected": 0
+      },
+      {
+        "category": "Markdown-Fenced JSON",
+        "trials": 40,
+        "firstPassSuccess": 40,
+        "recoveredOnRetry": 0,
+        "safelyRejected": 0
+      },
+      {
+        "category": "Prose-Prefixed JSON",
+        "trials": 30,
+        "firstPassSuccess": 30,
+        "recoveredOnRetry": 0,
+        "safelyRejected": 0
+      },
+      {
+        "category": "Schema-Invalid -> Repaired on Retry",
+        "trials": 50,
+        "firstPassSuccess": 0,
+        "recoveredOnRetry": 50,
+        "safelyRejected": 0
+      },
+      {
+        "category": "Truncated JSON -> Repaired on Retry",
+        "trials": 25,
+        "firstPassSuccess": 0,
+        "recoveredOnRetry": 25,
+        "safelyRejected": 0
+      },
+      {
+        "category": "Unrecoverable Corrupted Output (Rejected)",
+        "trials": 15,
+        "firstPassSuccess": 0,
+        "recoveredOnRetry": 0,
+        "safelyRejected": 15
+      }
+    ]
+  },
+  "experiment3_api_concurrency": [
+    {
+      "concurrency": 1,
+      "totalRequests": 40,
+      "failures": 0,
+      "errorRatePercent": 0,
+      "throughputReqPerSec": 114.6,
+      "minMs": 5.08,
+      "p50Ms": 8.16,
+      "p95Ms": 13.6,
+      "p99Ms": 16.8
+    },
+    {
+      "concurrency": 10,
+      "totalRequests": 40,
+      "failures": 0,
+      "errorRatePercent": 0,
+      "throughputReqPerSec": 168.4,
+      "minMs": 11.81,
+      "p50Ms": 24.69,
+      "p95Ms": 81.82,
+      "p99Ms": 91.37
+    },
+    {
+      "concurrency": 25,
+      "totalRequests": 100,
+      "failures": 0,
+      "errorRatePercent": 0,
+      "throughputReqPerSec": 383.8,
+      "minMs": 21.02,
+      "p50Ms": 39.74,
+      "p95Ms": 56.91,
+      "p99Ms": 95.8
+    },
+    {
+      "concurrency": 50,
+      "totalRequests": 200,
+      "failures": 0,
+      "errorRatePercent": 0,
+      "throughputReqPerSec": 542,
+      "minMs": 29.54,
+      "p50Ms": 64.78,
+      "p95Ms": 85.35,
+      "p99Ms": 87.58
+    }
+  ],
+  "experiment4_mastery_convergence": {
+    "trajectories": [
+      {
+        "studentProfile": "Gradual Improver (Targeted Weak-Topic Revision)",
+        "steps": [
+          {
+            "attemptNumber": 1,
+            "score": 45,
+            "level": "Beginner",
+            "recentAvg": 45,
+            "consistency": 100
+          },
+          {
+            "attemptNumber": 2,
+            "score": 55,
+            "level": "Beginner",
+            "recentAvg": 50,
+            "consistency": 95
+          },
+          {
+            "attemptNumber": 3,
+            "score": 65,
+            "level": "Beginner",
+            "recentAvg": 55,
+            "consistency": 92
+          },
+          {
+            "attemptNumber": 4,
+            "score": 72,
+            "level": "Beginner",
+            "recentAvg": 64,
+            "consistency": 93
+          },
+          {
+            "attemptNumber": 5,
+            "score": 78,
+            "level": "Medium",
+            "recentAvg": 71.7,
+            "consistency": 95
+          },
+          {
+            "attemptNumber": 6,
+            "score": 86,
+            "level": "Medium",
+            "recentAvg": 78.7,
+            "consistency": 94
+          },
+          {
+            "attemptNumber": 7,
+            "score": 90,
+            "level": "Medium",
+            "recentAvg": 84.7,
+            "consistency": 95
+          },
+          {
+            "attemptNumber": 8,
+            "score": 92,
+            "level": "Medium",
+            "recentAvg": 89.3,
+            "consistency": 98
+          }
+        ]
+      },
+      {
+        "studentProfile": "Consistent High Achiever",
+        "steps": [
+          {
+            "attemptNumber": 1,
+            "score": 82,
+            "level": "Medium",
+            "recentAvg": 82,
+            "consistency": 100
+          },
+          {
+            "attemptNumber": 2,
+            "score": 86,
+            "level": "Medium",
+            "recentAvg": 84,
+            "consistency": 98
+          },
+          {
+            "attemptNumber": 3,
+            "score": 90,
+            "level": "Expert",
+            "recentAvg": 86,
+            "consistency": 97
+          },
+          {
+            "attemptNumber": 4,
+            "score": 92,
+            "level": "Expert",
+            "recentAvg": 89.3,
+            "consistency": 98
+          },
+          {
+            "attemptNumber": 5,
+            "score": 95,
+            "level": "Expert",
+            "recentAvg": 92.3,
+            "consistency": 98
+          },
+          {
+            "attemptNumber": 6,
+            "score": 94,
+            "level": "Expert",
+            "recentAvg": 93.7,
+            "consistency": 99
+          },
+          {
+            "attemptNumber": 7,
+            "score": 96,
+            "level": "Expert",
+            "recentAvg": 95,
+            "consistency": 99
+          },
+          {
+            "attemptNumber": 8,
+            "score": 98,
+            "level": "Expert",
+            "recentAvg": 96,
+            "consistency": 98
+          }
+        ]
+      },
+      {
+        "studentProfile": "High-Variance Crammer (Inconsistent)",
+        "steps": [
+          {
+            "attemptNumber": 1,
+            "score": 95,
+            "level": "Medium",
+            "recentAvg": 95,
+            "consistency": 100
+          },
+          {
+            "attemptNumber": 2,
+            "score": 45,
+            "level": "Medium",
+            "recentAvg": 70,
+            "consistency": 75
+          },
+          {
+            "attemptNumber": 3,
+            "score": 92,
+            "level": "Medium",
+            "recentAvg": 77.3,
+            "consistency": 77
+          },
+          {
+            "attemptNumber": 4,
+            "score": 50,
+            "level": "Beginner",
+            "recentAvg": 62.3,
+            "consistency": 79
+          },
+          {
+            "attemptNumber": 5,
+            "score": 96,
+            "level": "Medium",
+            "recentAvg": 79.3,
+            "consistency": 79
+          },
+          {
+            "attemptNumber": 6,
+            "score": 48,
+            "level": "Beginner",
+            "recentAvg": 64.7,
+            "consistency": 78
+          },
+          {
+            "attemptNumber": 7,
+            "score": 94,
+            "level": "Medium",
+            "recentAvg": 79.3,
+            "consistency": 78
+          },
+          {
+            "attemptNumber": 8,
+            "score": 52,
+            "level": "Beginner",
+            "recentAvg": 64.7,
+            "consistency": 79
+          }
+        ]
+      }
+    ],
+    "topicClassification": [
+      {
+        "topic": "Deadlocks",
+        "correct": 1,
+        "total": 3,
+        "accuracyPercent": 33.3,
+        "isWeak": true
+      },
+      {
+        "topic": "Virtual Memory",
+        "correct": 1,
+        "total": 2,
+        "accuracyPercent": 50,
+        "isWeak": true
+      },
+      {
+        "topic": "TLS 1.3 Security",
+        "correct": 3,
+        "total": 4,
+        "accuracyPercent": 75,
+        "isWeak": false
+      },
+      {
+        "topic": "B-Tree Indexing",
+        "correct": 3,
+        "total": 3,
+        "accuracyPercent": 100,
+        "isWeak": false
+      }
+    ]
+  }
+}
