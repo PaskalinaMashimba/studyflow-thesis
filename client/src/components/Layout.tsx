@@ -1,51 +1,64 @@
 import {
   BarChart3,
-  BookMarked,
+  BookOpen,
   LogOut,
   Menu,
-  PlusSquare,
+  Plus,
   Shield,
-  Swords,
+  Users,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { apiRequest, type CourseCard } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [subjects, setSubjects] = useState<CourseCard[]>([]);
+  const [sidebarSearch, setSidebarSearch] = useState('');
+
+  const fetchSubjects = useCallback(async () => {
+    try {
+      const res = await apiRequest<{ courses: CourseCard[] }>('/courses');
+      setSubjects(res.courses);
+    } catch {
+      // Ignore silent sidebar refresh errors
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchSubjects();
+    const handler = () => void fetchSubjects();
+    window.addEventListener('studyflow:courses-changed', handler);
+    return () => window.removeEventListener('studyflow:courses-changed', handler);
+  }, [fetchSubjects]);
 
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
-  const navItems = [
-    { to: '/', label: 'Course Workspaces', icon: BookMarked, end: true },
-    { to: '/progress', label: 'Progress & Weak Topics', icon: BarChart3 },
-    { to: '/quizzes/new', label: 'Create Manual Quiz', icon: PlusSquare },
-    { to: '/challenges', label: 'Peer & Pair Quizzes', icon: Swords },
-  ];
-
-  if (user?.role === 'admin') {
-    navItems.push({ to: '/admin', label: 'Admin Panel', icon: Shield });
-  }
+  const filteredSubjects = subjects.filter((s) =>
+    s.name.toLowerCase().includes(sidebarSearch.trim().toLowerCase()) ||
+    s.code.toLowerCase().includes(sidebarSearch.trim().toLowerCase())
+  );
 
   return (
     <div className="app-shell">
       <header className="mobile-topbar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-          <span className="brand-mark" style={{ width: 32, height: 32, fontSize: '0.95rem' }}>
+        <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', color: 'inherit' }}>
+          <span className="brand-mark" style={{ width: 32, height: 32, fontSize: '0.9rem' }}>
             SF
           </span>
           <strong>StudyFlow</strong>
-        </div>
+        </Link>
         <button
           type="button"
           className="btn btn-ghost"
-          aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-label={drawerOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={drawerOpen}
           onClick={() => setDrawerOpen((v) => !v)}
         >
@@ -61,42 +74,122 @@ export function Layout() {
         />
       )}
 
-      <aside className={`sidebar ${drawerOpen ? 'open' : ''}`} aria-label="Main navigation">
-        <div className="brand">
+      <aside className={`sidebar ${drawerOpen ? 'open' : ''}`} aria-label="Subjects navigation">
+        <Link
+          to="/"
+          className="brand"
+          style={{ textDecoration: 'none' }}
+          onClick={() => setDrawerOpen(false)}
+        >
           <div className="brand-mark" aria-hidden="true">
             SF
           </div>
           <div>
             <div className="brand-title">StudyFlow</div>
-            <div className="brand-sub">Learning Process Manager</div>
           </div>
-        </div>
+        </Link>
 
-        <nav>
+        <button
+          type="button"
+          className="btn btn-accent"
+          style={{ width: '100%', marginBottom: '0.9rem' }}
+          onClick={() => {
+            setDrawerOpen(false);
+            navigate('/?new=1');
+          }}
+        >
+          <Plus size={17} aria-hidden="true" /> New Subject
+        </button>
+
+        {subjects.length > 3 && (
+          <div style={{ marginBottom: '0.75rem' }}>
+            <input
+              type="search"
+              aria-label="Search subjects"
+              placeholder="Find subject…"
+              value={sidebarSearch}
+              onChange={(e) => setSidebarSearch(e.target.value)}
+              style={{
+                minHeight: 38,
+                padding: '0.4rem 0.7rem',
+                fontSize: '0.88rem',
+                background: 'rgba(255,255,255,0.85)',
+                borderColor: '#b3d6ec',
+              }}
+            />
+          </div>
+        )}
+
+        <div className="sidebar-section-label">My Subjects</div>
+
+        <nav style={{ flex: 1, overflowY: 'auto' }}>
           <ul className="nav-list">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    end={item.end}
-                    className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-                    onClick={() => setDrawerOpen(false)}
-                  >
-                    <Icon size={18} aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </NavLink>
-                </li>
-              );
-            })}
+            <li>
+              <NavLink
+                to="/"
+                end
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={() => setDrawerOpen(false)}
+              >
+                <BookOpen size={17} aria-hidden="true" />
+                <span>All Subjects</span>
+              </NavLink>
+            </li>
+            {filteredSubjects.map((sub) => (
+              <li key={sub.id}>
+                <NavLink
+                  to={`/courses/${sub.id}`}
+                  className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                  onClick={() => setDrawerOpen(false)}
+                >
+                  <span className="subject-dot" aria-hidden="true" />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {sub.name}
+                  </span>
+                </NavLink>
+              </li>
+            ))}
           </ul>
         </nav>
 
         <div className="sidebar-footer">
+          <ul className="nav-list" style={{ marginBottom: '0.75rem' }}>
+            <li>
+              <NavLink
+                to="/progress"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={() => setDrawerOpen(false)}
+              >
+                <BarChart3 size={17} aria-hidden="true" />
+                <span>All Progress</span>
+              </NavLink>
+            </li>
+            <li>
+              <NavLink
+                to="/challenges"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                onClick={() => setDrawerOpen(false)}
+              >
+                <Users size={17} aria-hidden="true" />
+                <span>Study Together</span>
+              </NavLink>
+            </li>
+            {user?.role === 'admin' && (
+              <li>
+                <NavLink
+                  to="/admin"
+                  className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                  onClick={() => setDrawerOpen(false)}
+                >
+                  <Shield size={17} aria-hidden="true" />
+                  <span>Admin</span>
+                </NavLink>
+              </li>
+            )}
+          </ul>
+
           <div className="user-chip">
             <div className="user-chip-name">{user?.fullName}</div>
-            <div className="user-chip-role">{user?.role} account</div>
           </div>
           <button
             type="button"

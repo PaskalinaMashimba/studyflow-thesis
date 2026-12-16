@@ -935,3 +935,37 @@ dialog.sf-dialog::backdrop {
 .meta-credit strong {
   color: var(--gray-dark);
 }
+
+.sidebar-section-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #55606c;
+  padding: 0.35rem 0.85rem;
+}
+
+.subject-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gray-accent);
+  flex-shrink: 0;
+}
+
+.nav-link.active .subject-dot {
+  background: #ffffff;
+}
+
+.subject-card {
+  border-top: 4px solid var(--baby-blue);
+  display: flex;
+  flex-direction: column;
+  min-height: 168px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.subject-card:hover {
+  border-color: #b2d7ee;
+  box-shadow: var(--shadow-md);
+}

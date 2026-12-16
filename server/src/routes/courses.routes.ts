@@ -217,16 +217,21 @@ coursesRouter.get('/:id', async (req, res, next) => {
       query<{
         id: string;
         quiz_id: string;
+        quiz_title: string;
         score_percent: string;
         correct_count: number;
         total_questions: number;
+        duration_seconds: number;
         answers_detail: AnswerDetail[];
+        weak_topics: string[];
         taken_at: string;
       }>(
-        `SELECT id, quiz_id, score_percent, correct_count, total_questions, answers_detail, taken_at
-         FROM attempts
-         WHERE course_id = $1 AND user_id = $2
-         ORDER BY taken_at ASC`,
+        `SELECT a.id, a.quiz_id, q.title AS quiz_title, a.score_percent, a.correct_count,
+                a.total_questions, a.duration_seconds, a.answers_detail, a.weak_topics, a.taken_at
+         FROM attempts a
+         JOIN quizzes q ON q.id = a.quiz_id
+         WHERE a.course_id = $1 AND a.user_id = $2
+         ORDER BY a.taken_at ASC`,
         [courseId, req.user!.id]
       ),
     ]);
@@ -275,6 +280,17 @@ coursesRouter.get('/:id', async (req, res, next) => {
         attemptCount: Number(q.attempt_count),
         bestScore: q.best_score !== null ? Number(q.best_score) : null,
         createdAt: q.created_at,
+      })),
+      attempts: [...attemptsRes.rows].reverse().map((a) => ({
+        id: Number(a.id),
+        quizId: Number(a.quiz_id),
+        quizTitle: a.quiz_title,
+        scorePercent: Number(a.score_percent),
+        correctCount: a.correct_count,
+        totalQuestions: a.total_questions,
+        durationSeconds: a.duration_seconds,
+        weakTopics: a.weak_topics,
+        takenAt: a.taken_at,
       })),
     });
   } catch (err) {

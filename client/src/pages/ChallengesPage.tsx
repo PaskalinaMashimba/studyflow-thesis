@@ -143,8 +143,7 @@ export function ChallengesPage() {
     <div className="stack-md">
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <h1 className="page-title">Peer Challenges &amp; Pair Quizzes</h1>
-          <p className="page-subtitle">Study together using a quiz invite code.</p>
+          <h1 className="page-title">Study Together</h1>
         </div>
       </div>
 

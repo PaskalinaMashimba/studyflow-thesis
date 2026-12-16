@@ -1,11 +1,9 @@
 import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
+  FileText,
   FileUp,
   Play,
-  PlusSquare,
-  Sparkles,
+  Plus,
+  Search,
   Trash2,
 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
@@ -52,16 +50,30 @@ interface CourseDetailResponse {
     bestScore: number | null;
     createdAt: string;
   }>;
+  attempts?: Array<{
+    id: number;
+    quizId: number;
+    quizTitle: string;
+    scorePercent: number;
+    correctCount: number;
+    totalQuestions: number;
+    durationSeconds: number;
+    weakTopics: string[];
+    takenAt: string;
+  }>;
 }
+
+type SubjectTab = 'materials' | 'quizzes' | 'progress';
 
 export function CourseWorkspacePage() {
   const { id } = useParams();
   const [data, setData] = useState<CourseDetailResponse | null>(null);
+  const [tab, setTab] = useState<SubjectTab>('materials');
+  const [filterText, setFilterText] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
 
-  // Upload state
   const [showUpload, setShowUpload] = useState(false);
   const [title, setTitle] = useState('');
   const [authorName, setAuthorName] = useState('');
@@ -79,13 +91,16 @@ export function CourseWorkspacePage() {
       const res = await apiRequest<CourseDetailResponse>(`/courses/${id}`);
       setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load course workspace.');
+      setError(err instanceof Error ? err.message : 'Failed to load subject.');
     } finally {
       setLoading(false);
     }
   }, [id]);
 
   useEffect(() => {
+    setTab('materials');
+    setShowUpload(false);
+    setFilterText('');
     void loadWorkspace();
   }, [loadWorkspace]);
 
@@ -98,8 +113,8 @@ export function CourseWorkspacePage() {
       const fd = new FormData();
       fd.append('courseId', String(id));
       fd.append('title', title.trim());
-      fd.append('authorName', authorName.trim());
-      fd.append('sourceReference', sourceReference.trim());
+      fd.append('authorName', authorName.trim() || 'My Notes');
+      fd.append('sourceReference', sourceReference.trim() || data?.course.name || 'Study Material');
       if (file) {
         fd.append('file', file);
       } else {
@@ -117,7 +132,8 @@ export function CourseWorkspacePage() {
       setFile(null);
       setPastedText('');
       setShowUpload(false);
-      setStatusMsg('Study material uploaded and text extracted successfully.');
+      setStatusMsg('Material uploaded.');
+      window.dispatchEvent(new Event('studyflow:courses-changed'));
       await loadWorkspace();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.');
@@ -129,11 +145,10 @@ export function CourseWorkspacePage() {
   const confirmDeleteMaterial = async () => {
     if (!materialToDelete) return;
     try {
-      const res = await apiRequest<{ message: string }>(`/materials/${materialToDelete.id}`, {
-        method: 'DELETE',
-      });
-      setStatusMsg(res.message);
+      await apiRequest(`/materials/${materialToDelete.id}`, { method: 'DELETE' });
+      setStatusMsg('Material deleted.');
       setMaterialToDelete(null);
+      window.dispatchEvent(new Event('studyflow:courses-changed'));
       await loadWorkspace();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Delete failed.');
@@ -141,39 +156,27 @@ export function CourseWorkspacePage() {
     }
   };
 
-  if (loading) return <div className="card">Loading course workspace…</div>;
-  if (!data) return <div className="alert alert-error">{error || 'Course workspace not found.'}</div>;
+  if (loading) return <div className="card">Loading subject…</div>;
+  if (!data) return <div className="alert alert-error">{error || 'Subject not found.'}</div>;
+
+  const filteredMaterials = data.materials.filter((m) =>
+    m.title.toLowerCase().includes(filterText.trim().toLowerCase()) ||
+    m.authorName.toLowerCase().includes(filterText.trim().toLowerCase())
+  );
+
+  const attempts = data.attempts ?? [];
 
   return (
-    <div>
-      <div style={{ marginBottom: '0.85rem' }}>
-        <Link to="/" className="btn btn-secondary btn-sm">
-          <ArrowLeft size={15} aria-hidden="true" /> Back to Workspaces
-        </Link>
-      </div>
-
-      <div className="page-header">
+    <div className="stack-md">
+      <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
           <div className="flex-wrap-gap" style={{ marginBottom: '0.35rem' }}>
-            <span className="mono" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-              {data.course.code} · {data.course.semester}
-            </span>
+            {data.course.code && (
+              <span style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>{data.course.code}</span>
+            )}
             <MasteryBadge level={data.mastery.level} />
           </div>
-        <h1 className="page-title">{data.course.name}</h1>
-        </div>
-        <div className="flex-wrap-gap">
-          <button
-            type="button"
-            className="btn btn-accent"
-            onClick={() => setShowUpload((v) => !v)}
-            aria-expanded={showUpload}
-          >
-            <FileUp size={18} aria-hidden="true" /> Upload Material
-          </button>
-          <Link to={`/quizzes/new?courseId=${data.course.id}`} className="btn btn-secondary">
-            <PlusSquare size={18} aria-hidden="true" /> New Quiz
-          </Link>
+          <h1 className="page-title">{data.course.name}</h1>
         </div>
       </div>
 
@@ -188,127 +191,175 @@ export function CourseWorkspacePage() {
         </div>
       )}
 
-      {showUpload && (
-        <section className="card" style={{ marginBottom: '1.5rem' }} aria-label="Upload lecture material">
-          <h2 className="card-title">Upload Material</h2>
+      {/* 3 Crystal-Clear Tabs Inside Each Subject */}
+      <div className="sf-tabs" role="tablist" aria-label="Subject sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'materials'}
+          className="sf-tab"
+          onClick={() => setTab('materials')}
+        >
+          Materials ({data.materials.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'quizzes'}
+          className="sf-tab"
+          onClick={() => setTab('quizzes')}
+        >
+          Quizzes ({data.quizzes.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'progress'}
+          className="sf-tab"
+          onClick={() => setTab('progress')}
+        >
+          Progress &amp; History
+        </button>
+      </div>
 
-          <form onSubmit={handleUpload}>
-            <div className="form-group">
-              <label htmlFor="mat-title">Material Title *</label>
+      {/* TAB 1: MATERIALS (Each material cleanly separated) */}
+      {tab === 'materials' && (
+        <section role="tabpanel" className="stack-md">
+          <div className="row-between">
+            <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: 360 }}>
+              <Search
+                size={17}
+                color="var(--text-muted)"
+                aria-hidden="true"
+                style={{ position: 'absolute', left: 13, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+              />
               <input
-                id="mat-title"
-                type="text"
-                required
-                minLength={2}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Lecture 05: Query Optimization & EXPLAIN ANALYZE"
+                type="search"
+                aria-label="Search materials in this subject"
+                placeholder="Search materials…"
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+                style={{ paddingInlineStart: '2.4rem', minHeight: 44 }}
               />
             </div>
+            <button
+              type="button"
+              className="btn btn-accent"
+              onClick={() => setShowUpload((v) => !v)}
+              aria-expanded={showUpload}
+            >
+              <FileUp size={17} aria-hidden="true" /> Upload Material
+            </button>
+          </div>
 
-            <div className="grid-2">
-              <div className="form-group">
-                <label htmlFor="mat-author">Original Author / Lecturer *</label>
-                <input
-                  id="mat-author"
-                  type="text"
-                  required
-                  minLength={2}
-                  value={authorName}
-                  onChange={(e) => setAuthorName(e.target.value)}
-                  placeholder="e.g. dr inż. Adam Krechowicz or Own Notes"
-                />
-              </div>
-              <div className="form-group">
-                <label htmlFor="mat-source">Source Reference *</label>
-                <input
-                  id="mat-source"
-                  type="text"
-                  required
-                  minLength={2}
-                  value={sourceReference}
-                  onChange={(e) => setSourceReference(e.target.value)}
-                  placeholder="e.g. CS-304 Lecture Slides, Chapter 5"
-                />
-              </div>
+          {showUpload && (
+            <section className="card" aria-label="Upload material">
+              <h2 className="card-title">Upload Material</h2>
+              <form onSubmit={handleUpload}>
+                <div className="form-group">
+                  <label htmlFor="mat-title">Title</label>
+                  <input
+                    id="mat-title"
+                    type="text"
+                    required
+                    minLength={2}
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. Lecture 05: Query Optimization"
+                  />
+                </div>
+
+                <div className="grid-2">
+                  <div className="form-group">
+                    <label htmlFor="mat-author">Author / Teacher</label>
+                    <input
+                      id="mat-author"
+                      type="text"
+                      required
+                      minLength={2}
+                      value={authorName}
+                      onChange={(e) => setAuthorName(e.target.value)}
+                      placeholder="e.g. Prof. Nowak or My Notes"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="mat-source">Source</label>
+                    <input
+                      id="mat-source"
+                      type="text"
+                      required
+                      minLength={2}
+                      value={sourceReference}
+                      onChange={(e) => setSourceReference(e.target.value)}
+                      placeholder="e.g. Week 5 Slides or Chapter 3"
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="mat-file">File (PDF, TXT, MD)</label>
+                  <input
+                    id="mat-file"
+                    type="file"
+                    accept=".pdf,.txt,.md,application/pdf,text/plain"
+                    onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  />
+                </div>
+
+                {!file && (
+                  <div className="form-group">
+                    <label htmlFor="mat-pasted">Or paste notes</label>
+                    <textarea
+                      id="mat-pasted"
+                      value={pastedText}
+                      onChange={(e) => setPastedText(e.target.value)}
+                      placeholder="Paste lecture text here…"
+                    />
+                  </div>
+                )}
+
+                <div className="flex-wrap-gap">
+                  <button type="submit" className="btn btn-primary" disabled={uploading}>
+                    {uploading ? 'Uploading…' : 'Save Material'}
+                  </button>
+                  <button type="button" className="btn btn-secondary" onClick={() => setShowUpload(false)}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
+          {filteredMaterials.length === 0 ? (
+            <div className="card" style={{ textAlign: 'center', padding: '2.25rem 1.5rem', color: 'var(--text-muted)' }}>
+              {data.materials.length === 0 ? 'No materials uploaded yet.' : 'No matching materials.'}
             </div>
-
-            <div className="form-group">
-              <label htmlFor="mat-file">Upload PDF, TXT, or Markdown File (up to 15 MB)</label>
-              <input
-                id="mat-file"
-                type="file"
-                accept=".pdf,.txt,.md,application/pdf,text/plain"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              />
-              <span className="form-hint">PDF, TXT, or MD (max 15 MB) — or paste notes below.</span>
-            </div>
-
-            {!file && (
-              <div className="form-group">
-                <label htmlFor="mat-pasted">Paste Study Notes (alternative to file upload)</label>
-                <textarea
-                  id="mat-pasted"
-                  value={pastedText}
-                  onChange={(e) => setPastedText(e.target.value)}
-                  placeholder="Paste lecture notes or textbook excerpts (minimum 30 characters)..."
-                />
-              </div>
-            )}
-
-            <div className="flex-wrap-gap">
-              <button type="submit" className="btn btn-primary" disabled={uploading}>
-                {uploading ? 'Extracting text…' : 'Upload & Extract Text'}
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={() => setShowUpload(false)}>
-                Cancel
-              </button>
-            </div>
-          </form>
-        </section>
-      )}
-
-      <div className="grid-2" style={{ alignItems: 'start' }}>
-        <section className="card" aria-label="Uploaded study materials">
-          <h2 className="card-title">Study Materials ({data.materials.length})</h2>
-          {data.materials.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-              No materials uploaded yet. Upload a lecture PDF or paste notes to generate summaries and quizzes.
-            </p>
           ) : (
             <div className="stack-sm">
-              {data.materials.map((m) => (
-                <article
-                  key={m.id}
-                  style={{
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius-sm)',
-                    padding: '1rem',
-                    background: 'var(--cream)',
-                  }}
-                >
-                  <div className="row-between" style={{ alignItems: 'flex-start' }}>
+              {filteredMaterials.map((m) => (
+                <article key={m.id} className="card row-between">
+                  <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
+                    <FileText size={20} color="var(--gray-accent)" aria-hidden="true" style={{ marginTop: 3, flexShrink: 0 }} />
                     <div>
-                      <h3 style={{ margin: '0 0 0.25rem', fontSize: '1rem', color: 'var(--navy)' }}>
-                        <Link to={`/materials/${m.id}`}>{m.title}</Link>
-                      </h3>
-                      <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                        Author: <strong>{m.authorName}</strong> · {m.sourceReference}
-                      </div>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                        {m.fileName} · {m.pageCount} page(s) · {m.wordCount} words · {m.summaryCount} summary(ies) ·{' '}
-                        {m.quizCount} quiz(zes)
+                      <h2 style={{ margin: '0 0 0.2rem', fontSize: '1.05rem' }}>
+                        <Link to={`/materials/${m.id}`} style={{ color: 'var(--gray-dark)' }}>
+                          {m.title}
+                        </Link>
+                      </h2>
+                      <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                        {m.authorName} · {m.pageCount}p · {m.summaryCount} summary · {m.quizCount} quiz
                       </div>
                     </div>
                   </div>
-                  <div className="row-between" style={{ marginTop: '0.75rem' }}>
+
+                  <div className="flex-wrap-gap">
                     <Link to={`/materials/${m.id}`} className="btn btn-primary btn-sm">
-                      <Sparkles size={15} aria-hidden="true" /> Study &amp; AI Tools <ArrowRight size={14} aria-hidden="true" />
+                      Open
                     </Link>
                     <button
                       type="button"
-                      className="btn btn-secondary btn-sm"
-                      aria-label={`Delete material ${m.title}`}
+                      className="btn btn-ghost btn-sm"
+                      aria-label={`Delete ${m.title}`}
                       onClick={() => setMaterialToDelete({ id: m.id, title: m.title })}
                     >
                       <Trash2 size={15} aria-hidden="true" />
@@ -319,64 +370,109 @@ export function CourseWorkspacePage() {
             </div>
           )}
         </section>
+      )}
 
-        <div className="stack-md">
-          <section className="card" aria-label="Course quizzes">
-            <h2 className="card-title">Quizzes ({data.quizzes.length})</h2>
-            {data.quizzes.length === 0 ? (
-              <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-                No quizzes yet. Open a study material to generate an AI quiz, or build a custom quiz manually.
-              </p>
+      {/* TAB 2: QUIZZES */}
+      {tab === 'quizzes' && (
+        <section role="tabpanel" className="stack-md">
+          <div className="row-between">
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.92rem' }}>
+              {data.quizzes.length} quiz{data.quizzes.length === 1 ? '' : 'zes'} in {data.course.name}
+            </span>
+            <Link to={`/quizzes/new?courseId=${data.course.id}`} className="btn btn-accent">
+              <Plus size={17} aria-hidden="true" /> Create Quiz
+            </Link>
+          </div>
+
+          {data.quizzes.length === 0 ? (
+            <div className="card" style={{ textAlign: 'center', padding: '2.25rem 1.5rem', color: 'var(--text-muted)' }}>
+              No quizzes yet. Open a material to generate one or click Create Quiz above.
+            </div>
+          ) : (
+            <div className="stack-sm">
+              {data.quizzes.map((q) => (
+                <article key={q.id} className="card row-between">
+                  <div>
+                    <strong style={{ fontSize: '1.02rem' }}>{q.title}</strong>
+                    <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                      {q.questionCount} questions · {q.difficulty}
+                      {q.bestScore !== null ? ` · Best: ${q.bestScore}%` : ''}
+                    </div>
+                  </div>
+                  <Link to={`/quizzes/${q.id}`} className="btn btn-primary btn-sm">
+                    <Play size={14} aria-hidden="true" /> Start
+                  </Link>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 3: PROGRESS & HISTORY FOR THIS SUBJECT */}
+      {tab === 'progress' && (
+        <section role="tabpanel" className="stack-md">
+          <div className="summary-strip" style={{ marginBottom: 0 }}>
+            <div className="summary-metric">
+              <MasteryBadge level={data.mastery.level} />
+            </div>
+            <div className="summary-metric">
+              <strong>{data.mastery.recentAverageScore}%</strong>
+              <span>Recent Avg</span>
+            </div>
+            <div className="summary-metric">
+              <strong>{data.mastery.attemptCount}</strong>
+              <span>Attempts</span>
+            </div>
+          </div>
+
+          <div className="card">
+            <h2 className="card-title">Topics</h2>
+            <TopicAccuracyBars topics={data.topicPerformance} />
+          </div>
+
+          <div className="card">
+            <h2 className="card-title">Quiz History</h2>
+            {attempts.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)', margin: 0 }}>No attempts recorded for this subject yet.</p>
             ) : (
               <div className="stack-sm">
-                {data.quizzes.map((q) => (
-                  <article
-                    key={q.id}
+                {attempts.map((a) => (
+                  <div
+                    key={a.id}
+                    className="row-between"
                     style={{
+                      padding: '0.75rem 0.95rem',
+                      background: 'var(--cream)',
                       border: '1px solid var(--border)',
                       borderRadius: 'var(--radius-sm)',
-                      padding: '0.9rem 1rem',
                     }}
                   >
-                    <div className="row-between">
-                      <strong style={{ color: 'var(--navy)' }}>{q.title}</strong>
-                      <span className={`badge ${q.source === 'ai' ? 'badge-ai' : 'badge-beginner'}`}>
-                        {q.source === 'ai' ? 'AI-Generated' : 'Manual'}
-                      </span>
+                    <div>
+                      <Link to={`/quizzes/${a.quizId}`} style={{ fontWeight: 600 }}>
+                        {a.quizTitle}
+                      </Link>
+                      <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                        {new Date(a.takenAt).toLocaleDateString()} · {a.durationSeconds}s
+                        {a.weakTopics.length > 0 ? ` · Review: ${a.weakTopics.join(', ')}` : ''}
+                      </div>
                     </div>
-                    <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: '0.3rem 0 0.65rem' }}>
-                      {q.questionCount} questions · Difficulty: {q.difficulty} ·{' '}
-                      {q.bestScore !== null ? `Best score: ${q.bestScore}%` : 'Not attempted yet'}
-                    </div>
-                    <Link to={`/quizzes/${q.id}`} className="btn btn-accent btn-sm">
-                      <Play size={14} aria-hidden="true" /> Take Quiz
-                    </Link>
-                  </article>
+                    <strong>
+                      {a.scorePercent}% ({a.correctCount}/{a.totalQuestions})
+                    </strong>
+                  </div>
                 ))}
               </div>
             )}
-          </section>
-
-          <section className="card" aria-label="Mastery and topic accuracy">
-            <div className="row-between" style={{ marginBottom: '0.5rem' }}>
-              <h2 className="card-title" style={{ margin: 0 }}>
-                Subject Mastery &amp; Topic Accuracy
-              </h2>
-              <BookOpen size={18} color="var(--navy)" aria-hidden="true" />
-            </div>
-            <p style={{ margin: '0 0 1rem', fontSize: '0.86rem', color: 'var(--text-muted)' }}>
-              {data.mastery.rationale}
-            </p>
-            <TopicAccuracyBars topics={data.topicPerformance} />
-          </section>
-        </div>
-      </div>
+          </div>
+        </section>
+      )}
 
       <ConfirmDialog
         open={Boolean(materialToDelete)}
-        title="Delete study material and derived outputs?"
-        description={`Removing "${materialToDelete?.title ?? ''}" immediately deletes the extracted text and every AI summary and quiz generated from it.`}
-        confirmLabel="Delete Material"
+        title="Delete material?"
+        description={`Removing "${materialToDelete?.title ?? ''}" also removes its generated summaries and quizzes.`}
+        confirmLabel="Delete"
         cancelLabel="Cancel"
         destructive
         onConfirm={confirmDeleteMaterial}

@@ -74,8 +74,7 @@ export function ProgressPage() {
     <div className="stack-md">
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <h1 className="page-title">Progress &amp; Weak-Topic Analytics</h1>
-          <p className="page-subtitle">Scores, mastery levels, and topics to review.</p>
+          <h1 className="page-title">All Progress</h1>
         </div>
         <button type="button" className="btn btn-secondary" onClick={handleExport}>
           <Download size={17} aria-hidden="true" /> Export JSON
@@ -84,21 +83,18 @@ export function ProgressPage() {
 
       <div className="grid-2">
         <section className="card">
-          <h2 className="card-title">Score Progression Over Time</h2>
-          <p style={{ margin: '0 0 0.75rem', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-            Dashed gray line marks the 70% mastery threshold.
-          </p>
+          <h2 className="card-title">Score History</h2>
           <ScoreTrendChart data={data.scoreTrend} />
         </section>
 
         <section className="card">
-          <h2 className="card-title">Topic-Level Accuracy Breakdown</h2>
+          <h2 className="card-title">Topics</h2>
           <TopicAccuracyBars topics={data.allTopics} />
         </section>
       </div>
 
       <section className="card" aria-label="Course mastery tiers">
-        <h2 className="card-title">Subject Mastery Levels (Beginner → Medium → Expert)</h2>
+        <h2 className="card-title">Subject Levels</h2>
         <div className="grid-courses">
           {data.courseProgress.map((cp) => (
             <div
