@@ -1,4 +1,4 @@
-import { BookOpenCheck, Eye, EyeOff, Lock, Sparkles, TrendingUp } from 'lucide-react';
+import { BookOpenCheck, Eye, EyeOff, Lock, Sparkles } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -49,64 +49,39 @@ export function AuthPage() {
     <div className="auth-page">
       <section className="auth-hero" aria-label="Platform overview">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginBottom: '2.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', marginBottom: '3rem' }}>
             <div className="brand-mark">SF</div>
             <div>
               <div className="brand-title">StudyFlow</div>
-              <div className="brand-sub">Kielce University of Technology · CS Diploma System</div>
+              <div className="brand-sub">Personal Study Workspace</div>
             </div>
           </div>
 
-          <h1 style={{ fontSize: '2.35rem', lineHeight: 1.15, margin: '0 0 1.25rem', fontWeight: 800 }}>
-            Turn passive reading into active, measurable mastery.
+          <h1 style={{ fontSize: '2.2rem', lineHeight: 1.2, margin: '0 0 1.25rem', fontWeight: 800 }}>
+            Study smarter, in one calm space.
           </h1>
-          <p style={{ color: '#46505b', fontSize: '1.02rem', maxWidth: '48ch', margin: '0 0 2rem' }}>
-            Organize lecture PDFs by course workspace, generate structured AI summaries and topic-tagged quizzes,
-            and track weak areas over time while preserving teachers&apos; authorship and privacy.
+          <p style={{ color: '#46505b', fontSize: '1.02rem', maxWidth: '40ch', margin: '0 0 2.25rem' }}>
+            Upload lecture notes, review clear summaries, test yourself with quizzes, and track your progress.
           </p>
 
           <div className="stack-md">
-            <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
-              <BookOpenCheck size={22} color="#545a64" aria-hidden="true" />
-              <div>
-                <strong>One workspace per course</strong>
-                <div style={{ fontSize: '0.94rem', color: '#4a5460' }}>
-                  Keep lecture materials, summaries, quizzes, and attempt history unified.
-                </div>
-              </div>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+              <BookOpenCheck size={20} color="#545a64" aria-hidden="true" />
+              <span>One workspace per course</span>
             </div>
-            <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
-              <Sparkles size={22} color="#545a64" aria-hidden="true" />
-              <div>
-                <strong>Resilient AI pipeline</strong>
-                <div style={{ fontSize: '0.94rem', color: '#4a5460' }}>
-                  PDF extraction, sentence-aware chunking, Gemini JSON validation, and local NLP fallback.
-                </div>
-              </div>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+              <Sparkles size={20} color="#545a64" aria-hidden="true" />
+              <span>Instant summaries &amp; self-test quizzes</span>
             </div>
-            <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
-              <TrendingUp size={22} color="#545a64" aria-hidden="true" />
-              <div>
-                <strong>Weak-topic &amp; mastery tracking</strong>
-                <div style={{ fontSize: '0.94rem', color: '#4a5460' }}>
-                  Automatic Beginner → Medium → Expert progression plus opt-in peer quiz challenges.
-                </div>
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
-              <Lock size={22} color="#545a64" aria-hidden="true" />
-              <div>
-                <strong>Private by default &amp; author attribution</strong>
-                <div style={{ fontSize: '0.94rem', color: '#4a5460' }}>
-                  Materials stay private to the owner, cite the original lecturer, and support instant cascade deletion.
-                </div>
-              </div>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+              <Lock size={20} color="#545a64" aria-hidden="true" />
+              <span>Private notes with author credit</span>
             </div>
           </div>
         </div>
 
         <p style={{ fontSize: '0.88rem', color: '#55606c', marginTop: '2rem', marginBottom: 0 }}>
-          Diploma Thesis Implementation · Design and Implementation of a System to Manage Students&apos; Learning Process
+          StudyFlow · Kielce University of Technology
         </p>
       </section>
 
@@ -137,14 +112,9 @@ export function AuthPage() {
             </button>
           </div>
 
-          <h2 style={{ margin: '0 0 0.35rem', color: 'var(--navy)', fontSize: '1.45rem' }}>
-            {mode === 'login' ? 'Welcome back' : 'Create your student workspace'}
+          <h2 style={{ margin: '0 0 1.25rem', color: 'var(--gray-dark)', fontSize: '1.4rem' }}>
+            {mode === 'login' ? 'Welcome back' : 'Create your account'}
           </h2>
-          <p style={{ margin: '0 0 1.25rem', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            {mode === 'login'
-              ? 'Sign in with your university email and password.'
-              : 'All uploaded study materials remain strictly private to your account.'}
-          </p>
 
           {error && (
             <div className="alert alert-error" role="alert">
@@ -155,7 +125,7 @@ export function AuthPage() {
           <form onSubmit={handleSubmit} method="POST">
             {mode === 'register' && (
               <div className="form-group">
-                <label htmlFor="auth-fullname">Full name *</label>
+                <label htmlFor="auth-fullname">Full name</label>
                 <input
                   id="auth-fullname"
                   name="fullName"
@@ -165,13 +135,13 @@ export function AuthPage() {
                   minLength={2}
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Paskalina Mashimba"
+                  placeholder="Your name"
                 />
               </div>
             )}
 
             <div className="form-group">
-              <label htmlFor="auth-email">Email address *</label>
+              <label htmlFor="auth-email">Email</label>
               <input
                 id="auth-email"
                 name="email"
@@ -182,12 +152,12 @@ export function AuthPage() {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@studyflow.edu"
+                placeholder="name@university.edu"
               />
             </div>
 
             <div className="form-group">
-              <label htmlFor="auth-password">Password *</label>
+              <label htmlFor="auth-password">Password</label>
               <div className="password-wrap">
                 <input
                   id="auth-password"
@@ -196,9 +166,9 @@ export function AuthPage() {
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   required
                   minLength={mode === 'register' ? 8 : 1}
-                  aria-describedby="password-hint"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === 'register' ? 'At least 8 characters' : 'Enter password'}
                 />
                 <button
                   type="button"
@@ -210,32 +180,29 @@ export function AuthPage() {
                   {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                 </button>
               </div>
-              <span id="password-hint" className="form-hint">
-                {mode === 'register' ? 'Minimum 8 characters. Stored using bcrypt hashing.' : 'Passwords are verified securely on the server.'}
-              </span>
             </div>
 
             <button type="submit" className="btn btn-accent" style={{ width: '100%' }} disabled={submitting}>
-              {submitting ? 'Please wait…' : mode === 'login' ? 'Sign In to StudyFlow' : 'Register Student Account'}
+              {submitting ? 'Please wait…' : mode === 'login' ? 'Sign In' : 'Create Account'}
             </button>
           </form>
 
           <div
             style={{
-              marginTop: '1.4rem',
-              paddingTop: '1.1rem',
+              marginTop: '1.35rem',
+              paddingTop: '1rem',
               borderTop: '1px solid var(--border)',
             }}
           >
-            <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
-              Demo accounts for evaluation:
+            <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '0.5rem' }}>
+              Quick demo login:
             </div>
             <div className="flex-wrap-gap">
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => fillDemo('student')}>
-                Fill Student Demo
+                Student Demo
               </button>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => fillDemo('admin')}>
-                Fill Admin Demo
+                Admin Demo
               </button>
             </div>
           </div>

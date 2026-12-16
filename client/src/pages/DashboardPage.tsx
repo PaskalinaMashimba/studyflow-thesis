@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, BookOpen, FileText, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowRight, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest, type CourseCard, type TopicStat } from '../api/client';
@@ -36,12 +36,10 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // Create workspace form
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [semester, setSemester] = useState('2026/27 Winter');
-  const [description, setDescription] = useState('');
   const [color, setColor] = useState('#96CCEB');
   const [saving, setSaving] = useState(false);
 
@@ -58,7 +56,7 @@ export function DashboardPage() {
       setCourses(cRes.courses);
       setOverview(oRes);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load workspaces.');
+      setError(err instanceof Error ? err.message : 'Failed to load courses.');
     } finally {
       setLoading(false);
     }
@@ -75,15 +73,14 @@ export function DashboardPage() {
     try {
       await apiRequest('/courses', {
         method: 'POST',
-        body: JSON.stringify({ name, code, semester, description, color }),
+        body: JSON.stringify({ name, code, semester, description: '', color }),
       });
       setName('');
       setCode('');
-      setDescription('');
       setShowCreate(false);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create course workspace.');
+      setError(err instanceof Error ? err.message : 'Could not create course.');
     } finally {
       setSaving(false);
     }
@@ -96,19 +93,19 @@ export function DashboardPage() {
       setCourseToDelete(null);
       await loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete course.');
+      setError(err instanceof Error ? err.message : 'Delete failed.');
       setCourseToDelete(null);
     }
   };
+
+  const firstName = user?.fullName?.split(' ')[0] || 'Student';
 
   return (
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Welcome, {user?.fullName}</h1>
-          <p className="page-subtitle">
-            One workspace per course: organize materials, generate AI summaries &amp; quizzes, and close knowledge gaps.
-          </p>
+          <h1 className="page-title">Hi, {firstName}</h1>
+          <p className="page-subtitle">Your courses and study progress.</p>
         </div>
         <button
           type="button"
@@ -116,7 +113,7 @@ export function DashboardPage() {
           onClick={() => setShowCreate((v) => !v)}
           aria-expanded={showCreate}
         >
-          <Plus size={18} aria-hidden="true" /> New Course Workspace
+          <Plus size={18} aria-hidden="true" /> New Course
         </button>
       </div>
 
@@ -127,12 +124,12 @@ export function DashboardPage() {
       )}
 
       {showCreate && (
-        <section className="card" style={{ marginBottom: '1.5rem' }} aria-label="Create new course workspace">
-          <h2 className="card-title">Create Course Workspace</h2>
+        <section className="card" style={{ marginBottom: '1.5rem' }} aria-label="Create new course">
+          <h2 className="card-title">New Course</h2>
           <form onSubmit={handleCreateCourse}>
             <div className="grid-2">
               <div className="form-group">
-                <label htmlFor="course-name">Course Name *</label>
+                <label htmlFor="course-name">Course Name</label>
                 <input
                   id="course-name"
                   type="text"
@@ -140,11 +137,11 @@ export function DashboardPage() {
                   minLength={2}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Algorithms and Data Structures"
+                  placeholder="e.g. Algorithms"
                 />
               </div>
               <div className="form-group">
-                <label htmlFor="course-code">Course Code</label>
+                <label htmlFor="course-code">Code (optional)</label>
                 <input
                   id="course-code"
                   type="text"
@@ -157,7 +154,7 @@ export function DashboardPage() {
 
             <div className="grid-2">
               <div className="form-group">
-                <label htmlFor="course-semester">Academic Term</label>
+                <label htmlFor="course-semester">Term</label>
                 <input
                   id="course-semester"
                   type="text"
@@ -166,7 +163,7 @@ export function DashboardPage() {
                 />
               </div>
               <div className="form-group">
-                <label htmlFor="course-color">Accent Color</label>
+                <label htmlFor="course-color">Color</label>
                 <select id="course-color" value={color} onChange={(e) => setColor(e.target.value)}>
                   <option value="#96CCEB">Baby Blue</option>
                   <option value="#B8DDF2">Soft Sky</option>
@@ -176,20 +173,9 @@ export function DashboardPage() {
               </div>
             </div>
 
-            <div className="form-group">
-              <label htmlFor="course-desc">Course Description</label>
-              <textarea
-                id="course-desc"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Topics, syllabus highlights, or exam goals..."
-                style={{ minHeight: 80 }}
-              />
-            </div>
-
             <div className="flex-wrap-gap">
               <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? 'Creating…' : 'Save Workspace'}
+                {saving ? 'Saving…' : 'Create'}
               </button>
               <button type="button" className="btn btn-secondary" onClick={() => setShowCreate(false)}>
                 Cancel
@@ -200,73 +186,44 @@ export function DashboardPage() {
       )}
 
       {overview && (
-        <section className="grid-kpi" aria-label="Learning statistics">
-          <div className="kpi-card">
-            <div className="kpi-label">Course Workspaces</div>
-            <div className="kpi-value">{overview.stats.courses}</div>
-            <div className="kpi-note">Active subjects</div>
+        <section className="summary-strip" aria-label="Quick stats">
+          <div className="summary-metric">
+            <strong>{overview.stats.courses}</strong>
+            <span>Courses</span>
           </div>
-          <div className="kpi-card">
-            <div className="kpi-label">Study Materials</div>
-            <div className="kpi-value">{overview.stats.materials}</div>
-            <div className="kpi-note">{overview.stats.summaries} AI summaries generated</div>
+          <div className="summary-metric">
+            <strong>{overview.stats.materials}</strong>
+            <span>Materials</span>
           </div>
-          <div className="kpi-card">
-            <div className="kpi-label">Self-Test Quizzes</div>
-            <div className="kpi-value">{overview.stats.quizzes}</div>
-            <div className="kpi-note">{overview.stats.attempts} attempts recorded</div>
+          <div className="summary-metric">
+            <strong>{overview.stats.quizzes}</strong>
+            <span>Quizzes</span>
           </div>
-          <div className="kpi-card">
-            <div className="kpi-label">Average Score</div>
-            <div className="kpi-value">{overview.stats.overallAverage}%</div>
-            <div className="kpi-note">
-              {overview.weakTopics.length === 0
-                ? 'No weak topics flagged'
-                : `${overview.weakTopics.length} weak topic(s) to review`}
+          <div className="summary-metric">
+            <strong>{overview.stats.overallAverage}%</strong>
+            <span>Avg Score</span>
+          </div>
+          {overview.weakTopics.length > 0 && (
+            <div style={{ marginInlineStart: 'auto' }} className="flex-wrap-gap">
+              <span style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>Focus on:</span>
+              {overview.weakTopics.slice(0, 3).map((t) => (
+                <Link key={t.topic} to="/progress" className="badge badge-weak">
+                  {t.topic}
+                </Link>
+              ))}
             </div>
-          </div>
+          )}
         </section>
       )}
 
-      {overview && overview.weakTopics.length > 0 && (
-        <section
-          className="card"
-          style={{ marginBottom: '1.75rem', borderLeft: '4px solid var(--crimson)' }}
-          aria-label="Weak topics requiring revision"
-        >
-          <div className="row-between">
-            <div className="flex-wrap-gap">
-              <AlertTriangle size={20} color="var(--crimson)" aria-hidden="true" />
-              <h2 className="card-title" style={{ margin: 0 }}>
-                Weak Topics Detected (&lt; 70% Accuracy)
-              </h2>
-            </div>
-            <Link to="/progress" className="btn btn-secondary btn-sm">
-              Full Analytics <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="flex-wrap-gap" style={{ marginTop: '0.85rem' }}>
-            {overview.weakTopics.map((t) => (
-              <span key={t.topic} className="badge badge-weak">
-                {t.topic}: {t.accuracyPercent}% ({t.correct}/{t.total})
-              </span>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section aria-label="Course workspaces">
-        <div className="row-between" style={{ marginBottom: '1rem' }}>
-          <h2 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--navy)' }}>Your Course Workspaces</h2>
-        </div>
-
+      <section aria-label="Courses">
         {loading ? (
-          <div className="card">Loading your workspaces…</div>
+          <div className="card">Loading courses…</div>
         ) : courses.length === 0 ? (
           <div className="card">
-            <p style={{ marginTop: 0 }}>You have no course workspaces yet. Create your first course to upload lecture notes.</p>
+            <p style={{ marginTop: 0 }}>No courses yet.</p>
             <button type="button" className="btn btn-accent" onClick={() => setShowCreate(true)}>
-              <Plus size={18} aria-hidden="true" /> Create First Course
+              <Plus size={18} aria-hidden="true" /> Add First Course
             </button>
           </div>
         ) : (
@@ -276,7 +233,7 @@ export function DashboardPage() {
                 key={course.id}
                 className="card"
                 style={{
-                  borderTop: `5px solid ${softCourseAccent(course.color)}`,
+                  borderTop: `4px solid ${softCourseAccent(course.color)}`,
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
@@ -284,77 +241,48 @@ export function DashboardPage() {
                 }}
               >
                 <div>
-                  <div className="row-between" style={{ marginBottom: '0.5rem' }}>
-                    <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      {course.code || 'COURSE'} · {course.semester}
+                  <div className="row-between" style={{ marginBottom: '0.55rem' }}>
+                    <span className="mono" style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                      {course.code || course.semester}
                     </span>
                     <MasteryBadge level={course.mastery.level} />
                   </div>
 
-                  <h3 style={{ margin: '0.15rem 0 0.45rem', fontSize: '1.15rem', color: 'var(--navy)' }}>
+                  <h2 style={{ margin: '0 0 0.5rem', fontSize: '1.18rem', color: 'var(--gray-dark)' }}>
                     <Link to={`/courses/${course.id}`}>{course.name}</Link>
-                  </h3>
+                  </h2>
 
-                  <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-                    {course.description || 'No description added yet.'}
-                  </p>
+                  <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                    {course.counts.materials} material{course.counts.materials === 1 ? '' : 's'} · {course.counts.quizzes}{' '}
+                    quiz{course.counts.quizzes === 1 ? '' : 'zes'}
+                    {course.mastery.attemptCount > 0 ? ` · ${course.mastery.recentAverageScore}% avg` : ''}
+                  </div>
                 </div>
 
                 <div>
-                  <div
-                    className="flex-wrap-gap"
-                    style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '0.75rem' }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
-                      <FileText size={14} aria-hidden="true" /> {course.counts.materials} materials
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
-                      <Sparkles size={14} aria-hidden="true" /> {course.counts.summaries} summaries
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
-                      <BookOpen size={14} aria-hidden="true" /> {course.counts.quizzes} quizzes
-                    </span>
-                  </div>
-
                   {course.mastery.attemptCount > 0 && (
-                    <div style={{ marginBottom: '0.85rem' }}>
-                      <div className="row-between" style={{ fontSize: '0.8rem', marginBottom: '0.25rem' }}>
-                        <span>Recent quiz average</span>
-                        <strong>{course.mastery.recentAverageScore}%</strong>
-                      </div>
-                      <div className="progress-track">
-                        <div
-                          className="progress-fill"
-                          style={{
-                            width: `${course.mastery.recentAverageScore}%`,
-                            background: softCourseAccent(course.color),
-                          }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {course.weakTopics.length > 0 && (
-                    <div className="flex-wrap-gap" style={{ marginBottom: '0.85rem' }}>
-                      {course.weakTopics.map((wt) => (
-                        <span key={wt.topic} className="badge badge-weak" style={{ fontSize: '0.72rem' }}>
-                          Weak: {wt.topic}
-                        </span>
-                      ))}
+                    <div className="progress-track" style={{ marginBottom: '1rem' }}>
+                      <div
+                        className="progress-fill"
+                        style={{
+                          width: `${course.mastery.recentAverageScore}%`,
+                          background: softCourseAccent(course.color),
+                        }}
+                      />
                     </div>
                   )}
 
                   <div className="row-between">
                     <Link to={`/courses/${course.id}`} className="btn btn-primary btn-sm">
-                      Open Workspace <ArrowRight size={15} aria-hidden="true" />
+                      Open <ArrowRight size={15} aria-hidden="true" />
                     </Link>
                     <button
                       type="button"
-                      className="btn btn-secondary btn-sm"
+                      className="btn btn-ghost btn-sm"
                       aria-label={`Delete ${course.name}`}
                       onClick={() => setCourseToDelete(course)}
                     >
-                      <Trash2 size={15} aria-hidden="true" />
+                      <Trash2 size={16} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -366,10 +294,10 @@ export function DashboardPage() {
 
       <ConfirmDialog
         open={Boolean(courseToDelete)}
-        title="Delete course workspace?"
-        description={`Deleting "${courseToDelete?.name ?? ''}" permanently removes all uploaded lecture materials, AI summaries, quizzes, and attempt history inside this workspace.`}
-        confirmLabel="Delete Permanently"
-        cancelLabel="Keep Workspace"
+        title="Delete course?"
+        description={`This deletes "${courseToDelete?.name ?? ''}" and all materials, summaries, and quizzes inside it.`}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
         destructive
         onConfirm={confirmDeleteCourse}
         onCancel={() => setCourseToDelete(null)}

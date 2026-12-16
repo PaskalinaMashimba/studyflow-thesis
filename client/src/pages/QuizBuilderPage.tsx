@@ -85,9 +85,7 @@ export function QuizBuilderPage() {
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
           <h1 className="page-title">Create Manual Quiz</h1>
-          <p className="page-subtitle">
-            Author custom exam practice questions with topic tags and explanations inside any course workspace.
-          </p>
+          <p className="page-subtitle">Add your own practice questions to any course.</p>
         </div>
       </div>
 

@@ -881,3 +881,82 @@ dialog.sf-dialog::backdrop {
   gap: 0.55rem;
   align-items: center;
 }
+
+/* ---------- Minimalist Summary Strip & Clean Tabs ---------- */
+
+.summary-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1.35rem;
+  margin-bottom: 1.5rem;
+}
+
+.summary-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.summary-metric strong {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--gray-dark);
+}
+
+.summary-metric span {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.sf-tabs {
+  display: flex;
+  gap: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+  overflow-x: auto;
+}
+
+.sf-tab {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.55rem 1.1rem;
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sf-tab:hover {
+  background: var(--beige);
+  color: var(--gray-dark);
+}
+
+.sf-tab[aria-selected='true'] {
+  background: var(--baby-blue-soft);
+  color: var(--gray-dark);
+  border-color: #b4dbf0;
+}
+
+.meta-credit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-top: 0.35rem;
+}
+
+.meta-credit strong {
+  color: var(--gray-dark);
+}

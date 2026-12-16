@@ -144,10 +144,7 @@ export function ChallengesPage() {
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
           <h1 className="page-title">Peer Challenges &amp; Pair Quizzes</h1>
-          <p className="page-subtitle">
-            Social learning extension: challenge a classmate on the same quiz or take a quiz together as a pair using
-            opt-in invite codes — private teacher PDFs are never shared.
-          </p>
+          <p className="page-subtitle">Study together using a quiz invite code.</p>
         </div>
       </div>
 
@@ -258,7 +255,7 @@ export function ChallengesPage() {
                     autoCapitalize="characters"
                     spellCheck={false}
                   />
-                  <span className="form-hint">Enter the share code provided by your study partner.</span>
+                  <span className="form-hint">Ask your classmate for their share code.</span>
                 </div>
                 <button type="submit" className="btn btn-accent">
                   <Users size={16} aria-hidden="true" /> Join Session

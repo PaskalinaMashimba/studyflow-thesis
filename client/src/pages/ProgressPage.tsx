@@ -75,12 +75,10 @@ export function ProgressPage() {
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
           <h1 className="page-title">Progress &amp; Weak-Topic Analytics</h1>
-          <p className="page-subtitle">
-            Track longitudinal quiz improvement, subject mastery tiers, and recurring weak topics — with full JSON export.
-          </p>
+          <p className="page-subtitle">Scores, mastery levels, and topics to review.</p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={handleExport}>
-          <Download size={17} aria-hidden="true" /> Export My Learning Data (JSON)
+          <Download size={17} aria-hidden="true" /> Export JSON
         </button>
       </div>
 

@@ -74,10 +74,7 @@ export function AdminPage() {
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
           <h1 className="page-title">System Administration</h1>
-          <p className="page-subtitle">
-            Manage user accounts and monitor aggregate platform activity. Private student documents remain inaccessible
-            to administrators by design.
-          </p>
+          <p className="page-subtitle">User accounts and platform overview.</p>
         </div>
         <span className="badge badge-medium">
           <ShieldCheck size={15} aria-hidden="true" /> Privacy-Preserving Admin Mode

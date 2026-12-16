@@ -160,8 +160,7 @@ export function CourseWorkspacePage() {
             </span>
             <MasteryBadge level={data.mastery.level} />
           </div>
-          <h1 className="page-title">{data.course.name}</h1>
-          <p className="page-subtitle">{data.course.description}</p>
+        <h1 className="page-title">{data.course.name}</h1>
         </div>
         <div className="flex-wrap-gap">
           <button
@@ -170,10 +169,10 @@ export function CourseWorkspacePage() {
             onClick={() => setShowUpload((v) => !v)}
             aria-expanded={showUpload}
           >
-            <FileUp size={18} aria-hidden="true" /> Upload Material (PDF / Notes)
+            <FileUp size={18} aria-hidden="true" /> Upload Material
           </button>
           <Link to={`/quizzes/new?courseId=${data.course.id}`} className="btn btn-secondary">
-            <PlusSquare size={18} aria-hidden="true" /> Create Manual Quiz
+            <PlusSquare size={18} aria-hidden="true" /> New Quiz
           </Link>
         </div>
       </div>
@@ -191,11 +190,7 @@ export function CourseWorkspacePage() {
 
       {showUpload && (
         <section className="card" style={{ marginBottom: '1.5rem' }} aria-label="Upload lecture material">
-          <h2 className="card-title">Upload Study Material (Private to Your Account)</h2>
-          <p style={{ margin: '0 0 1rem', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-            Original author and source attribution are saved and displayed alongside every generated summary and quiz.
-            You may permanently delete this material and all derived outputs at any time.
-          </p>
+          <h2 className="card-title">Upload Material</h2>
 
           <form onSubmit={handleUpload}>
             <div className="form-group">
@@ -246,9 +241,7 @@ export function CourseWorkspacePage() {
                 accept=".pdf,.txt,.md,application/pdf,text/plain"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
-              <span className="form-hint">
-                Or leave file empty and paste your own lecture notes directly below.
-              </span>
+              <span className="form-hint">PDF, TXT, or MD (max 15 MB) — or paste notes below.</span>
             </div>
 
             {!file && (
