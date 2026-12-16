@@ -1048,3 +1048,64 @@ dialog.sf-dialog::backdrop {
   background: var(--surface);
   border-top: 1px solid var(--border);
 }
+
+/* ---------- Expandable Study Plan Step Rows ---------- */
+
+.step-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.step-title-btn {
+  background: transparent;
+  border: none;
+  padding: 0.15rem 0;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  color: var(--gray-dark);
+  min-width: 0;
+  flex: 1;
+}
+
+.step-title-btn:hover .step-title-text {
+  text-decoration: underline;
+}
+
+.step-title-text {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--gray-dark);
+  margin-top: 0.1rem;
+}
+
+.step-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.step-notes-panel {
+  margin-top: 1rem;
+  margin-inline-start: 2.3rem;
+  padding: 1rem 1.15rem;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.step-notes-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 0.45rem;
+}

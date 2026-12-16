@@ -1,5 +1,7 @@
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Circle,
   FileText,
   FileUp,
@@ -101,6 +103,7 @@ export function CourseWorkspacePage() {
   const [filterText, setFilterText] = useState('');
   const [loading, setLoading] = useState(true);
   const [planBusy, setPlanBusy] = useState(false);
+  const [expandedStepId, setExpandedStepId] = useState<number | null>(null);
   const [stepQuizLoadingId, setStepQuizLoadingId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
@@ -397,62 +400,114 @@ export function CourseWorkspacePage() {
               </div>
 
               <div className="stack-sm">
-                {steps.map((step) => (
-                  <article
-                    key={step.id}
-                    className="card row-between"
-                    style={{
-                      borderLeft: `4px solid ${step.isCompleted ? 'var(--baby-blue)' : 'var(--beige-border)'}`,
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        style={{ padding: '0.15rem', minHeight: 30 }}
-                        aria-label={step.isCompleted ? `Mark Step ${step.order} incomplete` : `Mark Step ${step.order} complete`}
-                        onClick={() => void handleToggleStep(step)}
-                      >
-                        {step.isCompleted ? (
-                          <CheckCircle2 size={21} color="var(--gray-dark)" aria-hidden="true" />
-                        ) : (
-                          <Circle size={21} color="var(--text-muted)" aria-hidden="true" />
-                        )}
-                      </button>
-                      <div>
-                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                          STEP {step.order} · {step.targetLevel.toUpperCase()}
-                          {step.bestScore !== null ? ` · ${step.bestScore}%` : ''}
-                        </div>
-                        <h2 style={{ margin: '0.1rem 0 0', fontSize: '1.08rem', color: 'var(--gray-dark)' }}>
-                          {step.title}
-                        </h2>
-                      </div>
-                    </div>
+                {steps.map((step) => {
+                  const isOpen = expandedStepId === step.id;
+                  return (
+                    <article
+                      key={step.id}
+                      className="card"
+                      style={{
+                        borderLeft: `4px solid ${step.isCompleted ? 'var(--baby-blue)' : 'var(--beige-border)'}`,
+                        padding: '1.1rem 1.35rem',
+                      }}
+                    >
+                      <div className="step-row">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', minWidth: 0, flex: 1 }}>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            style={{ padding: '0.15rem', minHeight: 30, flexShrink: 0 }}
+                            aria-label={step.isCompleted ? `Mark Step ${step.order} incomplete` : `Mark Step ${step.order} complete`}
+                            onClick={() => void handleToggleStep(step)}
+                          >
+                            {step.isCompleted ? (
+                              <CheckCircle2 size={21} color="var(--gray-dark)" aria-hidden="true" />
+                            ) : (
+                              <Circle size={21} color="var(--text-muted)" aria-hidden="true" />
+                            )}
+                          </button>
 
-                    <div className="flex-wrap-gap">
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        disabled={stepQuizLoadingId === step.id}
-                        onClick={() => void handleStartStepQuiz(step)}
-                      >
-                        <Play size={14} aria-hidden="true" />{' '}
-                        {stepQuizLoadingId === step.id ? 'Preparing…' : 'Practice Quiz'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => openTutorForStep(step)}
-                      >
-                        <MessageCircle size={14} aria-hidden="true" /> Ask AI
-                      </button>
-                      <span className={`badge ${step.isCompleted ? 'badge-medium' : 'badge-beginner'}`}>
-                        {step.isCompleted ? 'Done' : 'To Study'}
-                      </span>
-                    </div>
-                  </article>
-                ))}
+                          <button
+                            type="button"
+                            className="step-title-btn"
+                            aria-expanded={isOpen}
+                            onClick={() => setExpandedStepId(isOpen ? null : step.id)}
+                          >
+                            <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                              STEP {step.order} · {step.targetLevel.toUpperCase()}
+                              {step.bestScore !== null ? ` · ${step.bestScore}%` : ''}
+                            </span>
+                            <span className="step-title-text">
+                              {isOpen ? (
+                                <ChevronDown size={17} aria-hidden="true" style={{ flexShrink: 0 }} />
+                              ) : (
+                                <ChevronRight size={17} aria-hidden="true" style={{ flexShrink: 0 }} />
+                              )}
+                              <span>{step.title}</span>
+                            </span>
+                          </button>
+                        </div>
+
+                        <div className="step-actions">
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            disabled={stepQuizLoadingId === step.id}
+                            onClick={() => void handleStartStepQuiz(step)}
+                          >
+                            <Play size={14} aria-hidden="true" />{' '}
+                            {stepQuizLoadingId === step.id ? 'Preparing…' : 'Quiz'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => openTutorForStep(step)}
+                          >
+                            <MessageCircle size={14} aria-hidden="true" /> Ask AI
+                          </button>
+                          <span className={`badge ${step.isCompleted ? 'badge-medium' : 'badge-beginner'}`}>
+                            {step.isCompleted ? 'Done' : 'To Study'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {isOpen && (
+                        <div className="step-notes-panel">
+                          <div className="step-notes-label">Simple Guide &amp; Key Points</div>
+                          <p style={{ margin: '0 0 0.75rem', fontSize: '0.96rem', color: 'var(--gray-dark)' }}>
+                            {step.summary}
+                          </p>
+                          {step.keyPoints.length > 0 && (
+                            <ul style={{ margin: '0 0 0.85rem 1.25rem', padding: 0, fontSize: '0.94rem', color: 'var(--text-muted)' }}>
+                              {step.keyPoints.map((kp, i) => (
+                                <li key={i} style={{ marginBottom: '0.35rem' }}>
+                                  {kp}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                          <div className="flex-wrap-gap">
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              disabled={stepQuizLoadingId === step.id}
+                              onClick={() => void handleStartStepQuiz(step)}
+                            >
+                              <Play size={14} aria-hidden="true" /> Practice Quiz
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => openTutorForStep(step)}
+                            >
+                              <MessageCircle size={14} aria-hidden="true" /> Ask AI Follow-Up
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
               </div>
             </>
           )}

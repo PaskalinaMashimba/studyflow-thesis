@@ -158,13 +158,21 @@ function buildLocalStudyPlan(courseName: string, combinedText: string): Generate
     const level = levelProgression[Math.min(i, levelProgression.length - 1)];
 
     const summary =
-      sentences[0]?.slice(0, 280) ||
-      `Focus on understanding ${topic} step by step using your course materials.`;
+      sentences[0]?.slice(0, 260) ||
+      `Understand the core idea behind ${topic} and how it fits into ${courseName}.`;
 
-    const points = sentences.slice(0, 3).map((s) => (s.length > 180 ? `${s.slice(0, 177)}...` : s));
-    while (points.length < 2) {
-      points.push(`Review key definitions and examples for ${topic} in your notes.`);
-    }
+    const uniquePoints = sentences
+      .slice(1, 4)
+      .filter((s) => s.toLowerCase() !== topic.toLowerCase())
+      .map((s) => (s.length > 175 ? `${s.slice(0, 172)}…` : s));
+
+    const points =
+      uniquePoints.length > 0
+        ? uniquePoints
+        : [
+            `Focus on what "${topic}" solves and how it differs from neighboring concepts in ${courseName}.`,
+            `Before taking the quiz, restate the main rule of "${topic}" in one simple sentence without looking.`,
+          ];
 
     steps.push({
       title: `${topic}`,
