@@ -60,44 +60,44 @@ export function AuthPage() {
           <h1 style={{ fontSize: '2.35rem', lineHeight: 1.15, margin: '0 0 1.25rem', fontWeight: 800 }}>
             Turn passive reading into active, measurable mastery.
           </h1>
-          <p style={{ color: '#c4d4ea', fontSize: '1.05rem', maxWidth: '48ch', margin: '0 0 2rem' }}>
+          <p style={{ color: '#46505b', fontSize: '1.02rem', maxWidth: '48ch', margin: '0 0 2rem' }}>
             Organize lecture PDFs by course workspace, generate structured AI summaries and topic-tagged quizzes,
             and track weak areas over time while preserving teachers&apos; authorship and privacy.
           </p>
 
           <div className="stack-md">
             <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
-              <BookOpenCheck size={22} color="#f59e56" aria-hidden="true" />
+              <BookOpenCheck size={22} color="#545a64" aria-hidden="true" />
               <div>
                 <strong>One workspace per course</strong>
-                <div style={{ fontSize: '0.9rem', color: '#b5c8e3' }}>
+                <div style={{ fontSize: '0.94rem', color: '#4a5460' }}>
                   Keep lecture materials, summaries, quizzes, and attempt history unified.
                 </div>
               </div>
             </div>
             <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
-              <Sparkles size={22} color="#f59e56" aria-hidden="true" />
+              <Sparkles size={22} color="#545a64" aria-hidden="true" />
               <div>
                 <strong>Resilient AI pipeline</strong>
-                <div style={{ fontSize: '0.9rem', color: '#b5c8e3' }}>
+                <div style={{ fontSize: '0.94rem', color: '#4a5460' }}>
                   PDF extraction, sentence-aware chunking, Gemini JSON validation, and local NLP fallback.
                 </div>
               </div>
             </div>
             <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
-              <TrendingUp size={22} color="#f59e56" aria-hidden="true" />
+              <TrendingUp size={22} color="#545a64" aria-hidden="true" />
               <div>
                 <strong>Weak-topic &amp; mastery tracking</strong>
-                <div style={{ fontSize: '0.9rem', color: '#b5c8e3' }}>
+                <div style={{ fontSize: '0.94rem', color: '#4a5460' }}>
                   Automatic Beginner → Medium → Expert progression plus opt-in peer quiz challenges.
                 </div>
               </div>
             </div>
             <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start' }}>
-              <Lock size={22} color="#f59e56" aria-hidden="true" />
+              <Lock size={22} color="#545a64" aria-hidden="true" />
               <div>
                 <strong>Private by default &amp; author attribution</strong>
-                <div style={{ fontSize: '0.9rem', color: '#b5c8e3' }}>
+                <div style={{ fontSize: '0.94rem', color: '#4a5460' }}>
                   Materials stay private to the owner, cite the original lecturer, and support instant cascade deletion.
                 </div>
               </div>
@@ -105,7 +105,7 @@ export function AuthPage() {
           </div>
         </div>
 
-        <p style={{ fontSize: '0.82rem', color: '#9ab0cf', marginTop: '2rem', marginBottom: 0 }}>
+        <p style={{ fontSize: '0.88rem', color: '#55606c', marginTop: '2rem', marginBottom: 0 }}>
           Diploma Thesis Implementation · Design and Implementation of a System to Manage Students&apos; Learning Process
         </p>
       </section>

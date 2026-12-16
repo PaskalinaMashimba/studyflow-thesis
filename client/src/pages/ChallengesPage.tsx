@@ -301,7 +301,7 @@ export function ChallengesPage() {
                         className="row-between"
                         style={{
                           padding: '0.55rem 0.8rem',
-                          background: '#f7faff',
+                          background: 'var(--cream)',
                           borderRadius: 'var(--radius-sm)',
                           border: '1px solid var(--border)',
                         }}

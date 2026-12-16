@@ -282,7 +282,7 @@ export function MaterialDetailPage() {
                     <div
                       key={idx}
                       style={{
-                        background: '#f7faff',
+                        background: 'var(--cream)',
                         border: '1px solid var(--border)',
                         borderRadius: 'var(--radius-sm)',
                         padding: '0.75rem 0.9rem',
@@ -375,7 +375,7 @@ export function MaterialDetailPage() {
             whiteSpace: 'pre-wrap',
             fontFamily: 'var(--font-sans)',
             fontSize: '0.9rem',
-            background: '#f8fbff',
+            background: 'var(--cream)',
             border: '1px solid var(--border)',
             borderRadius: 'var(--radius-sm)',
             padding: '1rem',

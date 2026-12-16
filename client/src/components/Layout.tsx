@@ -101,7 +101,7 @@ export function Layout() {
           <button
             type="button"
             className="btn btn-ghost"
-            style={{ width: '100%', justifyContent: 'flex-start', color: '#e6eef9' }}
+            style={{ width: '100%', justifyContent: 'flex-start', color: 'var(--gray-dark)' }}
             onClick={handleLogout}
           >
             <LogOut size={17} aria-hidden="true" /> Sign Out

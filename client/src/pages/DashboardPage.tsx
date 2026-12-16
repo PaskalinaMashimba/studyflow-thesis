@@ -18,6 +18,17 @@ interface OverviewResponse {
   weakTopics: TopicStat[];
 }
 
+const SOFT_PALETTE_MAP: Record<string, string> = {
+  '#1B2A4A': '#96CCEB',
+  '#1E6B52': '#B8DDF2',
+  '#B8551C': '#D8CFC0',
+  '#4A306D': '#8E949E',
+};
+
+function softCourseAccent(raw: string): string {
+  return SOFT_PALETTE_MAP[raw?.toUpperCase()] || raw || '#96CCEB';
+}
+
 export function DashboardPage() {
   const { user } = useAuth();
   const [courses, setCourses] = useState<CourseCard[]>([]);
@@ -31,7 +42,7 @@ export function DashboardPage() {
   const [code, setCode] = useState('');
   const [semester, setSemester] = useState('2026/27 Winter');
   const [description, setDescription] = useState('');
-  const [color, setColor] = useState('#1B2A4A');
+  const [color, setColor] = useState('#96CCEB');
   const [saving, setSaving] = useState(false);
 
   const [courseToDelete, setCourseToDelete] = useState<CourseCard | null>(null);
@@ -157,10 +168,10 @@ export function DashboardPage() {
               <div className="form-group">
                 <label htmlFor="course-color">Accent Color</label>
                 <select id="course-color" value={color} onChange={(e) => setColor(e.target.value)}>
-                  <option value="#1B2A4A">Deep Navy</option>
-                  <option value="#1E6B52">Academic Emerald</option>
-                  <option value="#B8551C">Warm Amber</option>
-                  <option value="#4A306D">Scholarly Plum</option>
+                  <option value="#96CCEB">Baby Blue</option>
+                  <option value="#B8DDF2">Soft Sky</option>
+                  <option value="#D8CFC0">Warm Beige</option>
+                  <option value="#8E949E">Neutral Gray</option>
                 </select>
               </div>
             </div>
@@ -265,7 +276,7 @@ export function DashboardPage() {
                 key={course.id}
                 className="card"
                 style={{
-                  borderTop: `5px solid ${course.color}`,
+                  borderTop: `5px solid ${softCourseAccent(course.color)}`,
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
@@ -316,7 +327,7 @@ export function DashboardPage() {
                           className="progress-fill"
                           style={{
                             width: `${course.mastery.recentAverageScore}%`,
-                            background: course.color,
+                            background: softCourseAccent(course.color),
                           }}
                         />
                       </div>

@@ -88,7 +88,7 @@ export function ProgressPage() {
         <section className="card">
           <h2 className="card-title">Score Progression Over Time</h2>
           <p style={{ margin: '0 0 0.75rem', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-            Dashed amber line marks the 70% mastery threshold.
+            Dashed gray line marks the 70% mastery threshold.
           </p>
           <ScoreTrendChart data={data.scoreTrend} />
         </section>
@@ -107,7 +107,7 @@ export function ProgressPage() {
               key={cp.courseId}
               style={{
                 border: '1px solid var(--border)',
-                borderLeft: `4px solid ${cp.color}`,
+                borderLeft: `4px solid var(--baby-blue)`,
                 borderRadius: 'var(--radius-sm)',
                 padding: '0.95rem',
               }}

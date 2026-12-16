@@ -291,7 +291,7 @@ export function CourseWorkspacePage() {
                     border: '1px solid var(--border)',
                     borderRadius: 'var(--radius-sm)',
                     padding: '1rem',
-                    background: '#fafcff',
+                    background: 'var(--cream)',
                   }}
                 >
                   <div className="row-between" style={{ alignItems: 'flex-start' }}>

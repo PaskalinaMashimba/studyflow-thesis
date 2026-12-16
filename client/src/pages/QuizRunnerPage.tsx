@@ -255,7 +255,7 @@ export function QuizRunnerPage() {
         </>
       ) : (
         <div className="stack-md">
-          <section className="card" style={{ borderTop: '5px solid var(--navy)' }}>
+          <section className="card" style={{ borderTop: '5px solid var(--baby-blue)' }}>
             <div className="row-between">
               <div>
                 <h2 style={{ margin: '0 0 0.25rem', color: 'var(--navy)' }}>Quiz Results</h2>
@@ -304,7 +304,7 @@ export function QuizRunnerPage() {
                 key={item.questionId}
                 className="card"
                 style={{
-                  borderLeft: `4px solid ${item.isCorrect ? 'var(--emerald)' : 'var(--crimson)'}`,
+                  borderLeft: `4px solid ${item.isCorrect ? 'var(--baby-blue)' : 'var(--gray-accent)'}`,
                 }}
               >
                 <div className="row-between" style={{ marginBottom: '0.45rem' }}>

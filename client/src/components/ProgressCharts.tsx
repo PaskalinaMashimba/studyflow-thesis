@@ -47,8 +47,8 @@ export function ScoreTrendChart({ data }: { data: ScorePoint[] }) {
           const y = padT + plotH - (tick / 100) * plotH;
           return (
             <g key={tick}>
-              <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="#e3ebf6" strokeWidth="1" />
-              <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#52627a">
+              <line x1={padL} y1={y} x2={width - padR} y2={y} stroke="#e5dfd4" strokeWidth="1" />
+              <text x={padL - 8} y={y + 4} textAnchor="end" fontSize="11" fill="#626873">
                 {tick}%
               </text>
             </g>
@@ -61,24 +61,24 @@ export function ScoreTrendChart({ data }: { data: ScorePoint[] }) {
           y1={padT + plotH * 0.3}
           x2={width - padR}
           y2={padT + plotH * 0.3}
-          stroke="#d96b27"
+          stroke="#8a909a"
           strokeDasharray="4 4"
           strokeWidth="1.2"
         />
 
-        {points.length > 1 && <polygon points={area} fill="rgba(27, 42, 74, 0.08)" />}
+        {points.length > 1 && <polygon points={area} fill="rgba(150, 204, 235, 0.28)" />}
         {points.length > 1 && (
-          <polyline fill="none" stroke="#1b2a4a" strokeWidth="2.8" strokeLinejoin="round" points={polyline} />
+          <polyline fill="none" stroke="#6c727d" strokeWidth="2.8" strokeLinejoin="round" points={polyline} />
         )}
 
         {points.map((p, idx) => (
           <g key={p.attemptId}>
-            <circle cx={p.x} cy={p.y} r="5" fill="#d96b27" stroke="#ffffff" strokeWidth="2">
+            <circle cx={p.x} cy={p.y} r="5.5" fill="#7dbde3" stroke="#ffffff" strokeWidth="2">
               <title>
                 {p.quizTitle} ({p.courseName}): {p.scorePercent}%
               </title>
             </circle>
-            <text x={p.x} y={height - 8} textAnchor="middle" fontSize="10" fill="#52627a">
+            <text x={p.x} y={height - 8} textAnchor="middle" fontSize="10.5" fill="#626873">
               #{idx + 1}
             </text>
           </g>
@@ -119,7 +119,7 @@ export function TopicAccuracyBars({ topics }: { topics: TopicStat[] }) {
               className="progress-fill"
               style={{
                 width: `${Math.max(4, t.accuracyPercent)}%`,
-                background: t.isWeak ? 'var(--crimson)' : t.accuracyPercent >= 85 ? 'var(--emerald)' : 'var(--amber)',
+                background: t.isWeak ? '#8c929c' : t.accuracyPercent >= 85 ? '#8ecae6' : '#c9c1b4',
               }}
             />
           </div>
