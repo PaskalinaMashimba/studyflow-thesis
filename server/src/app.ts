@@ -14,6 +14,7 @@ import { coursesRouter } from './routes/courses.routes.js';
 import { materialsRouter } from './routes/materials.routes.js';
 import { progressRouter } from './routes/progress.routes.js';
 import { quizzesRouter } from './routes/quizzes.routes.js';
+import { studyPlanRouter } from './routes/studyPlan.routes.js';
 
 export function createApp() {
   const app = express();
@@ -71,6 +72,7 @@ export function createApp() {
 
   app.use('/api/auth', authRouter);
   app.use('/api/courses', coursesRouter);
+  app.use('/api/courses', studyPlanRouter);
   app.use('/api/materials', materialsRouter);
   app.use('/api/ai', aiRouter);
   app.use('/api/quizzes', quizzesRouter);

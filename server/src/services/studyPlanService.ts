@@ -1,0 +1,363 @@
+import { GoogleGenAI } from '@google/genai';
+import { z } from 'zod';
+import { env } from '../config/env.js';
+import { executeWithSchemaValidationAndRetry } from './aiProvider.js';
+
+export const studyPlanSchema = z.object({
+  steps: z
+    .array(
+      z.object({
+        title: z.string().min(3).max(120),
+        target_level: z.enum(['beginner', 'medium', 'expert']),
+        topic_tag: z.string().min(2).max(60),
+        summary: z.string().min(15).max(360),
+        key_points: z.array(z.string().min(5).max(220)).min(2).max(4),
+      })
+    )
+    .min(3)
+    .max(6),
+});
+
+export type GeneratedStudyPlan = z.infer<typeof studyPlanSchema>;
+
+const STUDY_PLAN_JSON_SCHEMA = {
+  type: 'object',
+  required: ['steps'],
+  properties: {
+    steps: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['title', 'target_level', 'topic_tag', 'summary', 'key_points'],
+        properties: {
+          title: { type: 'string' },
+          target_level: { type: 'string', enum: ['beginner', 'medium', 'expert'] },
+          topic_tag: { type: 'string' },
+          summary: { type: 'string' },
+          key_points: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    },
+  },
+};
+
+function getGeminiClient(): GoogleGenAI | null {
+  const key = env.GEMINI_API_KEY?.trim();
+  if (!key) return null;
+  return new GoogleGenAI({ apiKey: key });
+}
+
+function splitCleanSentences(text: string): string[] {
+  return text
+    .replace(/\n+/g, ' ')
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length >= 28 && s.length <= 340);
+}
+
+function extractLocalTopicName(block: string, fallbackIdx: number): string {
+  const firstLine = block.split('\n')[0].trim();
+  if (firstLine.length >= 4 && firstLine.length <= 54 && !firstLine.endsWith('.')) {
+    return firstLine;
+  }
+  const caps = block.match(/\b[A-Z][a-zA-Z0-9-]+(?:\s+[A-Z][a-zA-Z0-9-]+){0,2}\b/g) ?? [];
+  const useful = caps.find(
+    (c) => !['The', 'This', 'When', 'Where', 'In', 'Each', 'Every', 'However', 'Unlike', 'First'].includes(c) && c.length >= 4
+  );
+  return useful || `Core Concept ${fallbackIdx + 1}`;
+}
+
+function buildLocalStudyPlan(courseName: string, combinedText: string): GeneratedStudyPlan {
+  const paragraphs = combinedText
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter((p) => p.length >= 45);
+
+  const levelProgression: Array<'beginner' | 'medium' | 'expert'> = [
+    'beginner',
+    'beginner',
+    'medium',
+    'expert',
+  ];
+
+  const targetCount = Math.min(4, Math.max(3, paragraphs.length));
+  const steps: GeneratedStudyPlan['steps'] = [];
+
+  if (paragraphs.length === 0) {
+    return {
+      steps: [
+        {
+          title: `Step 1: What ${courseName} Is About`,
+          target_level: 'beginner',
+          topic_tag: 'Foundations',
+          summary: `Start with the big picture and core vocabulary of ${courseName} before diving into details.`,
+          key_points: [
+            `Upload your first lecture PDF or notes in ${courseName} to personalize this roadmap.`,
+            'Focus on understanding core definitions in your own words.',
+          ],
+        },
+        {
+          title: `Step 2: Core Mechanisms & Examples`,
+          target_level: 'medium',
+          topic_tag: 'Core Mechanisms',
+          summary: `Connect the foundational terms to real examples and workflows in ${courseName}.`,
+          key_points: [
+            'Walk through concrete examples from lectures or labs.',
+            'Practice recalling steps without looking at your notes.',
+          ],
+        },
+        {
+          title: `Step 3: Self-Testing & Weak-Topic Review`,
+          target_level: 'expert',
+          topic_tag: 'Exam Readiness',
+          summary: `Verify mastery through short quizzes and focus extra time on any topic below 70%.`,
+          key_points: [
+            'Take a step quiz and review every explanation carefully.',
+            'Use Ask AI on the side whenever a concept feels unclear.',
+          ],
+        },
+      ],
+    };
+  }
+
+  const groupSize = Math.max(1, Math.ceil(paragraphs.length / targetCount));
+  for (let i = 0; i < targetCount; i++) {
+    const group = paragraphs.slice(i * groupSize, (i + 1) * groupSize);
+    if (group.length === 0) break;
+    const chunk = group.join('\n\n');
+    const sentences = splitCleanSentences(chunk);
+    const topic = extractLocalTopicName(chunk, i);
+    const level = levelProgression[Math.min(i, levelProgression.length - 1)];
+
+    const summary =
+      sentences[0]?.slice(0, 280) ||
+      `Focus on understanding ${topic} step by step using your course materials.`;
+
+    const points = sentences.slice(0, 3).map((s) => (s.length > 180 ? `${s.slice(0, 177)}...` : s));
+    while (points.length < 2) {
+      points.push(`Review key definitions and examples for ${topic} in your notes.`);
+    }
+
+    steps.push({
+      title: `${topic}`,
+      target_level: level,
+      topic_tag: topic.slice(0, 48),
+      summary,
+      key_points: points,
+    });
+  }
+
+  return { steps };
+}
+
+export async function generateCourseStudyPlan(
+  courseName: string,
+  materials: Array<{ title: string; authorName: string; extractedText: string }>
+): Promise<{ plan: GeneratedStudyPlan; provider: 'gemini' | 'extractive-fallback' }> {
+  const combinedText = materials
+    .map((m) => `${m.title}\n${m.extractedText}`)
+    .join('\n\n')
+    .slice(0, 18000);
+
+  const client = getGeminiClient();
+  if (!client || combinedText.trim().length < 40) {
+    return {
+      plan: buildLocalStudyPlan(courseName, combinedText),
+      provider: 'extractive-fallback',
+    };
+  }
+
+  const { data } = await executeWithSchemaValidationAndRetry(
+    studyPlanSchema,
+    async (repairHint) => {
+      const prompt = [
+        `You are a calm, supportive study coach. Break down the subject "${courseName}" into 4 small, step-by-step learning milestones based ONLY on the teacher's notes below.`,
+        'Order the steps from beginner foundations -> medium core concepts -> expert application so a student is not overwhelmed.',
+        'For each step return: title (short & clear), target_level (beginner|medium|expert), topic_tag (2-4 words), summary (1-2 clear sentences), key_points (2-3 bite-sized focus items).',
+        repairHint ? `Fix previous JSON validation error: ${repairHint}` : '',
+        '--- TEACHER NOTES ---',
+        combinedText,
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+
+      const interaction = await client.interactions.create({
+        model: env.GEMINI_MODEL || 'gemini-4-hydrogen',
+        input: prompt,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: STUDY_PLAN_JSON_SCHEMA,
+        },
+      });
+      if (!interaction.output_text) {
+        throw new Error('Empty study plan response from Gemini.');
+      }
+      return interaction.output_text;
+    },
+    1
+  );
+
+  return { plan: data, provider: 'gemini' };
+}
+
+export interface TutorAnswer {
+  reply: string;
+  citations: Array<{ materialTitle: string; authorName: string }>;
+  provider: 'gemini' | 'extractive-fallback';
+}
+
+const STOP = new Set([
+  'what', 'how', 'why', 'when', 'where', 'this', 'that', 'with', 'from', 'about', 'explain',
+  'tell', 'give', 'more', 'into', 'does', 'mean', 'could', 'would', 'should', 'please', 'help',
+  'understand', 'simply', 'simple', 'example', 'step', 'study', 'notes', 'have', 'been',
+]);
+
+function answerLocallyFromMaterials(
+  courseName: string,
+  question: string,
+  materials: Array<{ title: string; authorName: string; extractedText: string }>,
+  currentSteps: Array<{ title: string; summary: string; keyPoints: string[]; targetLevel: string; isCompleted: boolean }>
+): TutorAnswer {
+  const qLower = question.toLowerCase();
+  const qTerms = (qLower.match(/\b[a-z0-9]{3,}\b/g) ?? []).filter((w) => !STOP.has(w));
+
+  // If asking what to focus on next
+  if (/(what.*focus|next step|where.*start|study plan|how.*start)/i.test(qLower) && currentSteps.length > 0) {
+    const nextStep = currentSteps.find((s) => !s.isCompleted) ?? currentSteps[0];
+    return {
+      reply: [
+        `Start with **${nextStep.title}** (${nextStep.targetLevel} level).`,
+        '',
+        nextStep.summary,
+        '',
+        'Focus on these small points first:',
+        ...nextStep.keyPoints.map((kp) => `• ${kp}`),
+        '',
+        'Once you feel comfortable, click **Practice Quiz** on that step to check your understanding.',
+      ].join('\n'),
+      citations: materials.slice(0, 1).map((m) => ({ materialTitle: m.title, authorName: m.authorName })),
+      provider: 'extractive-fallback',
+    };
+  }
+
+  if (materials.length === 0) {
+    return {
+      reply: `You haven't uploaded any notes for **${courseName}** yet. Upload a PDF or paste your teacher's notes in the **Materials** tab, and I can break down every concept step by step for you.`,
+      citations: [],
+      provider: 'extractive-fallback',
+    };
+  }
+
+  // Score sentences across all course materials against the student's question
+  const scored: Array<{ sentence: string; score: number; materialTitle: string; authorName: string }> = [];
+  for (const m of materials) {
+    for (const s of splitCleanSentences(m.extractedText)) {
+      const sLower = s.toLowerCase();
+      let score = 0;
+      for (const term of qTerms) {
+        if (sLower.includes(term)) score += 2;
+      }
+      if (qTerms.length === 0) score = 1;
+      if (score > 0) {
+        scored.push({ sentence: s, score, materialTitle: m.title, authorName: m.authorName });
+      }
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, 3);
+
+  if (top.length === 0) {
+    const fallbackSentences = splitCleanSentences(materials[0].extractedText).slice(0, 2);
+    return {
+      reply: [
+        `I didn't find that exact term in your uploaded **${courseName}** notes yet, so here is the closest related overview from **${materials[0].title}**:`,
+        '',
+        ...fallbackSentences.map((s) => `• ${s}`),
+        '',
+        'Try asking about one of the concepts in your Study Plan steps, or upload additional notes for this topic.',
+      ].join('\n'),
+      citations: [{ materialTitle: materials[0].title, authorName: materials[0].authorName }],
+      provider: 'extractive-fallback',
+    };
+  }
+
+  const uniqueCites = new Map<string, { materialTitle: string; authorName: string }>();
+  for (const t of top) {
+    uniqueCites.set(t.materialTitle, { materialTitle: t.materialTitle, authorName: t.authorName });
+  }
+
+  const wantsSimple = /(simple|simply|beginner|easy|eli5)/i.test(qLower);
+  const wantsExample = /(example|practice|apply|scenario)/i.test(qLower);
+
+  const lines = [
+    wantsSimple
+      ? `Here is the simple breakdown from your **${courseName}** notes:`
+      : `Based on your **${courseName}** course notes:`,
+    '',
+    ...top.map((t, idx) => `${idx + 1}. ${t.sentence}`),
+  ];
+
+  if (wantsExample) {
+    lines.push(
+      '',
+      'To practice this actively: cover the notes above, explain how these steps connect in your own words, then take the step quiz in your **Study Plan** tab.'
+    );
+  } else {
+    lines.push(
+      '',
+      'Want to go deeper? Ask me for a simpler explanation, a concrete example, or take the step quiz to test yourself.'
+    );
+  }
+
+  return {
+    reply: lines.join('\n'),
+    citations: [...uniqueCites.values()],
+    provider: 'extractive-fallback',
+  };
+}
+
+export async function answerTutorQuestion(
+  courseName: string,
+  question: string,
+  materials: Array<{ title: string; authorName: string; extractedText: string }>,
+  recentHistory: Array<{ role: 'user' | 'assistant'; content: string }>,
+  currentSteps: Array<{ title: string; summary: string; keyPoints: string[]; targetLevel: string; isCompleted: boolean }>
+): Promise<TutorAnswer> {
+  const client = getGeminiClient();
+  if (!client) {
+    return answerLocallyFromMaterials(courseName, question, materials, currentSteps);
+  }
+
+  const notesContext = materials
+    .map((m) => `### ${m.title} (Author: ${m.authorName})\n${m.extractedText.slice(0, 6000)}`)
+    .join('\n\n')
+    .slice(0, 18000);
+
+  const historyText = recentHistory
+    .slice(-6)
+    .map((h) => `${h.role === 'user' ? 'Student' : 'Tutor'}: ${h.content}`)
+    .join('\n');
+
+  const prompt = [
+    `You are a friendly, clear study tutor helping a student learn "${courseName}" step by step.`,
+    'Answer concisely in plain, easy-to-understand language grounded in the teacher notes below. Break complex ideas into small steps when helpful.',
+    notesContext ? `--- TEACHER NOTES ---\n${notesContext}` : 'No notes uploaded yet.',
+    historyText ? `--- RECENT CHAT ---\n${historyText}` : '',
+    `Student question: ${question}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const interaction = await client.interactions.create({
+    model: env.GEMINI_MODEL || 'gemini-4-hydrogen',
+    input: prompt,
+  });
+
+  return {
+    reply: interaction.output_text || 'Please try rephrasing your question.',
+    citations: materials.slice(0, 2).map((m) => ({ materialTitle: m.title, authorName: m.authorName })),
+    provider: 'gemini',
+  };
+}

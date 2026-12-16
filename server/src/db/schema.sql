@@ -180,3 +180,38 @@ CREATE TABLE IF NOT EXISTS ai_jobs (
 
 CREATE INDEX IF NOT EXISTS ai_jobs_user_id_idx ON ai_jobs (user_id);
 CREATE INDEX IF NOT EXISTS ai_jobs_material_id_idx ON ai_jobs (material_id);
+
+-- Per-subject step-by-step study plan broken down from teacher notes
+CREATE TABLE IF NOT EXISTS study_plan_steps (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  course_id BIGINT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  step_order INTEGER NOT NULL CHECK (step_order >= 1),
+  title TEXT NOT NULL,
+  target_level TEXT NOT NULL DEFAULT 'beginner' CHECK (target_level IN ('beginner', 'medium', 'expert')),
+  summary TEXT NOT NULL,
+  key_points JSONB NOT NULL DEFAULT '[]'::jsonb,
+  topic_tag TEXT NOT NULL DEFAULT 'General',
+  quiz_id BIGINT REFERENCES quizzes(id) ON DELETE SET NULL,
+  is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS study_plan_steps_course_idx ON study_plan_steps (course_id, step_order);
+CREATE INDEX IF NOT EXISTS study_plan_steps_user_idx ON study_plan_steps (user_id);
+
+-- Side AI tutor follow-up chat grounded in the subject's uploaded materials
+CREATE TABLE IF NOT EXISTS tutor_messages (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  course_id BIGINT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  material_id BIGINT REFERENCES materials(id) ON DELETE SET NULL,
+  role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+  content TEXT NOT NULL,
+  citations JSONB NOT NULL DEFAULT '[]'::jsonb,
+  provider TEXT NOT NULL DEFAULT 'extractive-fallback',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS tutor_messages_course_idx ON tutor_messages (course_id, created_at ASC);
+CREATE INDEX IF NOT EXISTS tutor_messages_user_idx ON tutor_messages (user_id);

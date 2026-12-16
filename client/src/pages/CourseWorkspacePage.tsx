@@ -1,17 +1,22 @@
 import {
+  CheckCircle2,
+  Circle,
   FileText,
   FileUp,
+  MessageCircle,
   Play,
   Plus,
+  RefreshCw,
   Search,
   Trash2,
 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest, type MasteryAssessment, type TopicStat } from '../api/client';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MasteryBadge } from '../components/MasteryBadge';
 import { TopicAccuracyBars } from '../components/ProgressCharts';
+import { StudyTutorDrawer } from '../components/StudyTutorDrawer';
 
 interface CourseDetailResponse {
   course: {
@@ -63,17 +68,48 @@ interface CourseDetailResponse {
   }>;
 }
 
-type SubjectTab = 'materials' | 'quizzes' | 'progress';
+interface StudyStep {
+  id: number;
+  order: number;
+  title: string;
+  targetLevel: 'beginner' | 'medium' | 'expert';
+  summary: string;
+  keyPoints: string[];
+  topicTag: string;
+  quizId: number | null;
+  bestScore: number | null;
+  isCompleted: boolean;
+}
+
+interface StudyPlanResponse {
+  steps: StudyStep[];
+  progress: {
+    completed: number;
+    total: number;
+    percent: number;
+  };
+}
+
+type SubjectTab = 'plan' | 'materials' | 'quizzes' | 'progress';
 
 export function CourseWorkspacePage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [data, setData] = useState<CourseDetailResponse | null>(null);
-  const [tab, setTab] = useState<SubjectTab>('materials');
+  const [plan, setPlan] = useState<StudyPlanResponse | null>(null);
+  const [tab, setTab] = useState<SubjectTab>('plan');
   const [filterText, setFilterText] = useState('');
   const [loading, setLoading] = useState(true);
+  const [planBusy, setPlanBusy] = useState(false);
+  const [stepQuizLoadingId, setStepQuizLoadingId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
 
+  // Side AI Tutor drawer
+  const [tutorOpen, setTutorOpen] = useState(false);
+  const [tutorPrompt, setTutorPrompt] = useState('');
+
+  // Upload state
   const [showUpload, setShowUpload] = useState(false);
   const [title, setTitle] = useState('');
   const [authorName, setAuthorName] = useState('');
@@ -88,8 +124,12 @@ export function CourseWorkspacePage() {
     setLoading(true);
     setError('');
     try {
-      const res = await apiRequest<CourseDetailResponse>(`/courses/${id}`);
-      setData(res);
+      const [courseRes, planRes] = await Promise.all([
+        apiRequest<CourseDetailResponse>(`/courses/${id}`),
+        apiRequest<StudyPlanResponse>(`/courses/${id}/study-plan`),
+      ]);
+      setData(courseRes);
+      setPlan(planRes);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load subject.');
     } finally {
@@ -98,11 +138,64 @@ export function CourseWorkspacePage() {
   }, [id]);
 
   useEffect(() => {
-    setTab('materials');
+    setTab('plan');
     setShowUpload(false);
     setFilterText('');
+    setTutorOpen(false);
+    setTutorPrompt('');
     void loadWorkspace();
   }, [loadWorkspace]);
+
+  const handleGeneratePlan = async () => {
+    setPlanBusy(true);
+    setError('');
+    try {
+      const res = await apiRequest<StudyPlanResponse>(`/courses/${id}/study-plan/generate`, {
+        method: 'POST',
+      });
+      setPlan(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not build study plan.');
+    } finally {
+      setPlanBusy(false);
+    }
+  };
+
+  const handleToggleStep = async (step: StudyStep) => {
+    try {
+      const res = await apiRequest<StudyPlanResponse>(`/courses/${id}/study-plan/${step.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isCompleted: !step.isCompleted }),
+      });
+      setPlan(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update step.');
+    }
+  };
+
+  const handleStartStepQuiz = async (step: StudyStep) => {
+    if (step.quizId) {
+      navigate(`/quizzes/${step.quizId}`);
+      return;
+    }
+    setStepQuizLoadingId(step.id);
+    setError('');
+    try {
+      const res = await apiRequest<{ quizId: number }>(`/courses/${id}/study-plan/${step.id}/quiz`, {
+        method: 'POST',
+      });
+      navigate(`/quizzes/${res.quizId}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not start step quiz.');
+    } finally {
+      setStepQuizLoadingId(null);
+    }
+  };
+
+  const openTutorForStep = (step: StudyStep) => {
+    setTutorPrompt(`Explain "${step.title}" step by step simply.`);
+    setTutorOpen(true);
+  };
 
   const handleUpload = async (e: FormEvent) => {
     e.preventDefault();
@@ -165,6 +258,7 @@ export function CourseWorkspacePage() {
   );
 
   const attempts = data.attempts ?? [];
+  const steps = plan?.steps ?? [];
 
   return (
     <div className="stack-md">
@@ -178,6 +272,17 @@ export function CourseWorkspacePage() {
           </div>
           <h1 className="page-title">{data.course.name}</h1>
         </div>
+
+        <button
+          type="button"
+          className="btn btn-primary"
+          onClick={() => {
+            setTutorPrompt('');
+            setTutorOpen(true);
+          }}
+        >
+          <MessageCircle size={18} aria-hidden="true" /> Ask AI
+        </button>
       </div>
 
       {error && (
@@ -191,8 +296,17 @@ export function CourseWorkspacePage() {
         </div>
       )}
 
-      {/* 3 Crystal-Clear Tabs Inside Each Subject */}
+      {/* 4 Clear Tabs Inside Each Subject */}
       <div className="sf-tabs" role="tablist" aria-label="Subject sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'plan'}
+          className="sf-tab"
+          onClick={() => setTab('plan')}
+        >
+          Study Plan
+        </button>
         <button
           type="button"
           role="tab"
@@ -222,7 +336,147 @@ export function CourseWorkspacePage() {
         </button>
       </div>
 
-      {/* TAB 1: MATERIALS (Each material cleanly separated) */}
+      {/* TAB 1: STEP-BY-STEP STUDY PLAN */}
+      {tab === 'plan' && (
+        <section role="tabpanel" className="stack-md">
+          {steps.length === 0 ? (
+            <div className="card" style={{ textAlign: 'center', padding: '2.25rem 1.5rem' }}>
+              <p style={{ marginTop: 0, color: 'var(--text-muted)' }}>
+                {data.materials.length === 0
+                  ? 'Upload your notes first, then generate a step-by-step study plan.'
+                  : 'Break your notes into small, guided study steps.'}
+              </p>
+              <div className="flex-wrap-gap" style={{ justifyContent: 'center' }}>
+                {data.materials.length === 0 ? (
+                  <button
+                    type="button"
+                    className="btn btn-accent"
+                    onClick={() => {
+                      setTab('materials');
+                      setShowUpload(true);
+                    }}
+                  >
+                    <FileUp size={17} aria-hidden="true" /> Upload Material
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-accent"
+                    onClick={handleGeneratePlan}
+                    disabled={planBusy}
+                  >
+                    <RefreshCw size={16} aria-hidden="true" /> {planBusy ? 'Building Plan…' : 'Create Study Plan'}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="card">
+                <div className="row-between" style={{ marginBottom: '0.6rem' }}>
+                  <div>
+                    <strong>
+                      {plan?.progress.completed ?? 0} of {plan?.progress.total ?? 0} steps completed
+                    </strong>
+                    <span style={{ marginInlineStart: '0.6rem', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                      Level: {data.mastery.level}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleGeneratePlan}
+                    disabled={planBusy}
+                  >
+                    <RefreshCw size={14} aria-hidden="true" /> {planBusy ? 'Updating…' : 'Rebuild Plan'}
+                  </button>
+                </div>
+                <div className="progress-track">
+                  <div className="progress-fill" style={{ width: `${plan?.progress.percent ?? 0}%` }} />
+                </div>
+              </div>
+
+              <div className="stack-sm">
+                {steps.map((step) => (
+                  <article
+                    key={step.id}
+                    className="card"
+                    style={{
+                      borderLeft: `4px solid ${step.isCompleted ? 'var(--baby-blue)' : 'var(--beige-border)'}`,
+                    }}
+                  >
+                    <div className="row-between" style={{ alignItems: 'flex-start', marginBottom: '0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem' }}>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          style={{ padding: '0.15rem', minHeight: 30 }}
+                          aria-label={step.isCompleted ? `Mark Step ${step.order} incomplete` : `Mark Step ${step.order} complete`}
+                          onClick={() => void handleToggleStep(step)}
+                        >
+                          {step.isCompleted ? (
+                            <CheckCircle2 size={21} color="var(--gray-dark)" aria-hidden="true" />
+                          ) : (
+                            <Circle size={21} color="var(--text-muted)" aria-hidden="true" />
+                          )}
+                        </button>
+                        <div>
+                          <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                            STEP {step.order} · {step.targetLevel.toUpperCase()}
+                            {step.bestScore !== null ? ` · Best quiz: ${step.bestScore}%` : ''}
+                          </div>
+                          <h2 style={{ margin: '0.15rem 0 0', fontSize: '1.1rem', color: 'var(--gray-dark)' }}>
+                            {step.title}
+                          </h2>
+                        </div>
+                      </div>
+
+                      <span className={`badge ${step.isCompleted ? 'badge-medium' : 'badge-beginner'}`}>
+                        {step.isCompleted ? 'Done' : 'To Study'}
+                      </span>
+                    </div>
+
+                    <p style={{ margin: '0.35rem 0 0.65rem 2.3rem', fontSize: '0.94rem', color: 'var(--text-muted)' }}>
+                      {step.summary}
+                    </p>
+
+                    {step.keyPoints.length > 0 && (
+                      <ul style={{ margin: '0 0 0.9rem 3.4rem', padding: 0, fontSize: '0.92rem' }}>
+                        {step.keyPoints.map((kp, i) => (
+                          <li key={i} style={{ marginBottom: '0.25rem' }}>
+                            {kp}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    <div className="flex-wrap-gap" style={{ marginInlineStart: '2.3rem' }}>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={stepQuizLoadingId === step.id}
+                        onClick={() => void handleStartStepQuiz(step)}
+                      >
+                        <Play size={14} aria-hidden="true" />{' '}
+                        {stepQuizLoadingId === step.id ? 'Preparing…' : 'Practice Quiz'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => openTutorForStep(step)}
+                      >
+                        <MessageCircle size={14} aria-hidden="true" /> Ask AI
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {/* TAB 2: MATERIALS */}
       {tab === 'materials' && (
         <section role="tabpanel" className="stack-md">
           <div className="row-between">
@@ -372,7 +626,7 @@ export function CourseWorkspacePage() {
         </section>
       )}
 
-      {/* TAB 2: QUIZZES */}
+      {/* TAB 3: QUIZZES */}
       {tab === 'quizzes' && (
         <section role="tabpanel" className="stack-md">
           <div className="row-between">
@@ -386,7 +640,7 @@ export function CourseWorkspacePage() {
 
           {data.quizzes.length === 0 ? (
             <div className="card" style={{ textAlign: 'center', padding: '2.25rem 1.5rem', color: 'var(--text-muted)' }}>
-              No quizzes yet. Open a material to generate one or click Create Quiz above.
+              No quizzes yet. Start a Practice Quiz in Study Plan or click Create Quiz above.
             </div>
           ) : (
             <div className="stack-sm">
@@ -409,7 +663,7 @@ export function CourseWorkspacePage() {
         </section>
       )}
 
-      {/* TAB 3: PROGRESS & HISTORY FOR THIS SUBJECT */}
+      {/* TAB 4: PROGRESS & HISTORY FOR THIS SUBJECT */}
       {tab === 'progress' && (
         <section role="tabpanel" className="stack-md">
           <div className="summary-strip" style={{ marginBottom: 0 }}>
@@ -427,7 +681,7 @@ export function CourseWorkspacePage() {
           </div>
 
           <div className="card">
-            <h2 className="card-title">Topics</h2>
+            <h2 className="card-title">Weak &amp; Strong Topics</h2>
             <TopicAccuracyBars topics={data.topicPerformance} />
           </div>
 
@@ -467,6 +721,14 @@ export function CourseWorkspacePage() {
           </div>
         </section>
       )}
+
+      <StudyTutorDrawer
+        open={tutorOpen}
+        courseId={data.course.id}
+        courseName={data.course.name}
+        initialPrompt={tutorPrompt}
+        onClose={() => setTutorOpen(false)}
+      />
 
       <ConfirmDialog
         open={Boolean(materialToDelete)}

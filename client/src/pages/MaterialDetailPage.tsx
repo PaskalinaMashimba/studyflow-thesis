@@ -1,8 +1,9 @@
-import { ArrowLeft, Brain, Lock, Play, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowLeft, Brain, Lock, MessageCircle, Play, Sparkles, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { StudyTutorDrawer } from '../components/StudyTutorDrawer';
 
 interface MaterialDetail {
   material: {
@@ -56,6 +57,7 @@ export function MaterialDetailPage() {
   const [questionCount, setQuestionCount] = useState(5);
   const [difficulty, setDifficulty] = useState<'beginner' | 'medium' | 'expert'>('medium');
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [tutorOpen, setTutorOpen] = useState(false);
 
   const loadMaterial = useCallback(async () => {
     setLoading(true);
@@ -155,14 +157,19 @@ export function MaterialDetailPage() {
         <Link to={`/courses/${data.material.courseId}`} className="btn btn-secondary btn-sm">
           <ArrowLeft size={15} aria-hidden="true" /> {data.material.courseName}
         </Link>
-        <button
-          type="button"
-          className="btn btn-ghost btn-sm"
-          aria-label="Delete material and generated outputs"
-          onClick={() => setDeleteOpen(true)}
-        >
-          <Trash2 size={16} aria-hidden="true" /> Delete
-        </button>
+        <div className="flex-wrap-gap">
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setTutorOpen(true)}>
+            <MessageCircle size={15} aria-hidden="true" /> Ask AI
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            aria-label="Delete material and generated outputs"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 size={16} aria-hidden="true" /> Delete
+          </button>
+        </div>
       </div>
 
       <div>
@@ -419,6 +426,14 @@ export function MaterialDetailPage() {
           </pre>
         </section>
       )}
+
+      <StudyTutorDrawer
+        open={tutorOpen}
+        courseId={data.material.courseId}
+        courseName={data.material.courseName}
+        materialId={data.material.id}
+        onClose={() => setTutorOpen(false)}
+      />
 
       <ConfirmDialog
         open={deleteOpen}

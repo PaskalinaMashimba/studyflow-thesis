@@ -143,6 +143,27 @@ describe('StudyFlow REST API end-to-end integration', () => {
       .set('Authorization', `Bearer ${token1}`);
     expect(exportRes.status).toBe(200);
     expect(exportRes.body.courses).toHaveLength(1);
+
+    // Step-by-step study plan + step quiz + side AI tutor chat
+    const planRes = await request(app)
+      .get(`/api/courses/${courseId}/study-plan`)
+      .set('Authorization', `Bearer ${token1}`);
+    expect(planRes.status).toBe(200);
+    expect(planRes.body.steps.length).toBeGreaterThanOrEqual(3);
+
+    const stepId = planRes.body.steps[0].id;
+    const stepQuizRes = await request(app)
+      .post(`/api/courses/${courseId}/study-plan/${stepId}/quiz`)
+      .set('Authorization', `Bearer ${token1}`);
+    expect(stepQuizRes.status).toBe(201);
+    expect(stepQuizRes.body.quizId).toBeGreaterThan(0);
+
+    const tutorRes = await request(app)
+      .post(`/api/courses/${courseId}/tutor`)
+      .set('Authorization', `Bearer ${token1}`)
+      .send({ message: 'Explain Raft leader election simply' });
+    expect(tutorRes.status).toBe(201);
+    expect(tutorRes.body.assistantMessage.content.length).toBeGreaterThan(20);
   });
 
   it('cascades deletion of material to all generated summaries and quizzes (Teachers Rights)', async () => {
