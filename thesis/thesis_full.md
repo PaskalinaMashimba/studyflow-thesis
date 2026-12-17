@@ -167,8 +167,10 @@ The functional requirements were derived directly from the approved thesis scope
 | **FR-14** | Privacy-Preserving Admin & Audit | Administrators shall view aggregate platform statistics, inspect the Security Audit Log (authentication & account events), and activate or suspend user accounts without read access to private student study materials. |
 | **FR-15** | Step-by-Step Study Plan | Inside each subject workspace, the system shall decompose uploaded lecture materials into ordered, clickable study steps (`Beginner` → `Medium` → `Expert`) containing simplified key points, exam shortcuts, completion tracking, and one-click step practice quizzes. |
 | **FR-16** | Context-Grounded AI Side Tutor | Students shall open an interactive side AI tutor inside any subject or material view to ask follow-up questions grounded strictly in their uploaded notes, receiving formatted explanations with explicit source citations. |
+| **FR-17** | Career & AI Relevance Outlook | Inside each subject workspace, students shall view why the subject remains relevant in the age of AI, how AI is applied in that field today, human skills AI cannot replace, and target roles/hiring focus dynamically tailored by selected country (e.g., Poland, Germany, UK, US, Netherlands, Tanzania, EU). |
+| **FR-18** | Bilingual Localization (EN / PL) | Users shall toggle the full application interface and Career & AI briefs between English (`EN`) and Polish (`PL`) with persistent local preference storage. |
 
-*Table 3.1: Functional requirements specification (FR-01 to FR-16).*
+*Table 3.1: Functional requirements specification (FR-01 to FR-18).*
 
 ### 3.3 Non-Functional Requirements
 
@@ -266,6 +268,7 @@ Table 4.2 summarizes the primary REST API endpoints documented in the live OpenA
 | `GET`, `POST /api/courses/:id/study-plan` | Student | Builds or retrieves step-by-step per-subject Study Plan (`Beginner` → `Medium` → `Expert`) with simplified notes and shortcuts. |
 | `PATCH .../study-plan/:stepId`, `POST .../:stepId/quiz` | Student | Updates step completion state or generates a targeted practice quiz focused strictly on that step. |
 | `GET`, `POST`, `DELETE /api/courses/:id/tutor` | Student | Context-grounded side AI tutor chat scoped to the subject's uploaded notes with explicit source citations. |
+| `GET /api/courses/:id/career-insights` | Student | Returns country-aware (`country`, `lang=en\|pl`) Career & AI Outlook: subject relevance, industry AI usage, target roles, and hiring focus. |
 | `POST /api/materials/upload` | Student | Accepts PDF/TXT/MD upload or pasted notes + attribution; extracts & saves text. |
 | `GET`, `DELETE /api/materials/:id` | Student | Returns extracted text, summaries, quizzes; cascades delete and logs `MATERIAL_DELETED`. |
 | `POST /api/ai/summaries`, `/quizzes` | Student | Runs 6-stage AI pipeline synchronously or asynchronously (`202 Accepted`). |
@@ -337,11 +340,11 @@ The React 19 + TypeScript single-page application (`client/src/`) underwent an i
 
 - **Color Palette & Readability Typography:** A restrained, low-fatigue palette restricted exclusively to **Baby Blue** (`#CBE7F7` sidebar / `#96CCEB` soft primary actions), **Warm Cream** (`#FAF7F2` canvas), **Pure White** (`#FFFFFF` cards), **Soft Beige** (`#F2EBE0` subtle surfaces), and **Neutral Gray** (`#6C727D` / `#2C3138` text and borders), paired with the **`Inter`** sans-serif typeface set at a readable **`17px`** body base size (`16–18px` range).
 - **Minimal Entry & Direct Subject Sidebar (`AuthPage.tsx`, `Layout.tsx`):** The login view presents a single centered sign-in/registration card without extraneous marketing text. Once authenticated, the left Baby Blue sidebar provides immediate one-click actions (`+ New Subject`, `+ New Material`), global views (`All Subjects`, `Materials`), direct links to every subject workspace, and bottom utilities (`All Progress`, `Study Together`, `Admin`, `Sign Out`).
-- **Task-Focused Subject Workspace (`CourseWorkspacePage.tsx`):** Each subject opens into four cleanly ordered tabs—`Materials` → `Study Plan` → `Quizzes` → `Progress`—paired with a persistent top-right `Ask AI` button. Inside `Study Plan`, step cards stay compact (title-only) until clicked, revealing simplified notes, exam shortcuts, and step-level practice quizzes on demand.
+- **Task-Focused Subject Workspace (`CourseWorkspacePage.tsx`):** Each subject opens into five cleanly ordered tabs—`Materials` → `Study Plan` → `Quizzes` → `Progress` → `Career & AI`—paired with a persistent top-right `Ask AI` button and a bilingual **`EN | PL`** language switcher (`LanguageContext.tsx`). Inside `Study Plan`, step cards stay compact (title-only) until clicked, revealing simplified notes, exam shortcuts, and step-level practice quizzes on demand. Inside `Career & AI`, students select a target country (e.g., Poland, Germany, UK, US, Netherlands, Tanzania, or EU) to see why the subject still matters in the AI era, how professionals use AI in that field, and what to focus on for employment—addressing student demotivation directly.
 - **Native Top-Layer Modals (`ConfirmDialog.tsx`):** Destructive actions (deleting a subject workspace or cascading deletion of a study material) use the native HTML `<dialog>` element invoked via `showModal()`, with `aria-labelledby`, `overscroll-behavior: contain` on both `dialog:modal` and `dialog::backdrop`, `autoFocus` on the safe Cancel button, and explicit `dialog.returnValue` cleanup.
 - **Accessible Forms & Responsive Tables:** Every input pairs an explicit `<label htmlFor>`, proper `autocomplete` attributes (`username`, `current-password`, `new-password`), a keyboard-accessible password unmask button with `aria-pressed`, non-intrusive `:user-invalid` styling, and `46px+` minimum tap targets. Tabular views (`ProgressPage.tsx`, `AdminPage.tsx`) wrap semantic `<table>` elements in a keyboard-scrollable `role="region"` with `container-type: inline-size` and card-stacking under `@container (width < 640px)`.
 
-Figures 4.1 through 4.9 showcase high-DPI screenshots captured directly from the live cloud deployment (`https://studyflow-thesis.vercel.app`) via headless Chromium.
+Figures 4.1 through 4.10 showcase high-DPI screenshots captured directly from the live cloud deployment (`https://studyflow-thesis.vercel.app`) via headless Chromium.
 
 ![Figure 4.1: StudyFlow Minimal Sign-In Screen](figures/ui_01_login.png)
 *Figure 4.1: Minimal centered authentication screen in the Baby Blue, Cream, and Gray visual theme with accessible password visibility toggle and demo account helpers.*
@@ -369,6 +372,9 @@ Figures 4.1 through 4.9 showcase high-DPI screenshots captured directly from the
 
 ![Figure 4.9: Privacy-Preserving System Administration Console with Security Audit Log](figures/ui_09_admin_panel.png)
 *Figure 4.9: Administrator console displaying aggregate platform counts, user account controls, and the live OWASP Security Audit Log while keeping private student materials inaccessible.*
+
+![Figure 4.10: Country-Aware Career & AI Relevance Outlook in Polish Localization](figures/ui_13_career_ai_pl.png)
+*Figure 4.10: Bilingual (EN | PL) Career & AI Outlook view switched to Polish (PL) for Poland, illustrating subject relevance in the AI era, industry AI workflows, target roles, and country-specific hiring focus.*
 
 ---
 
@@ -602,6 +608,7 @@ All core and extended engineering objectives defined in the approved thesis prop
 - **Figure 4.7:** Longitudinal analytics view featuring SVG score progression chart, topic-level accuracy breakdown, subject mastery cards, and JSON data export.
 - **Figure 4.8:** Social learning interface enabling students to generate or join opt-in quiz invite codes and compare leaderboard performance without exposing private PDFs.
 - **Figure 4.9:** Administrator console displaying aggregate platform counts, user account controls, and the live OWASP Security Audit Log while keeping private student materials inaccessible.
+- **Figure 4.10:** Bilingual (EN | PL) Career & AI Outlook view switched to Polish (PL) for Poland, illustrating subject relevance in the AI era, industry AI workflows, target roles, and country-specific hiring focus.
 - **Figure 5.1:** Processing latency and semantic chunk utilization as document length increases from 1 to 100 pages.
 - **Figure 5.2:** Distribution of first-pass parsing, single-retry recovery, and safe rejection across 200 fault-injected AI trials.
 - **Figure 5.3:** Measured p50, p95, and p99 response latencies alongside sustained throughput from 1 to 50 concurrent virtual students.
@@ -613,7 +620,7 @@ All core and extended engineering objectives defined in the approved thesis prop
 
 - **Table 2.1:** Comparative analysis of existing educational and personal study tools.
 - **Table 2.2:** Teachers' rights and responsible-use controls embedded into StudyFlow's design.
-- **Table 3.1:** Functional requirements specification (FR-01 to FR-16).
+- **Table 3.1:** Functional requirements specification (FR-01 to FR-18).
 - **Table 3.2:** Non-functional requirements and architectural controls.
 - **Table 4.1:** Implemented technology stack and engineering justification.
 - **Table 4.2:** Summary of implemented StudyFlow REST API endpoints.

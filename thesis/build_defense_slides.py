@@ -9,7 +9,7 @@ THESIS_DIR = Path(r"C:\Users\PASKALINA\.gemini\antigravity\scratch\studyflow-the
 FIG_DIR = THESIS_DIR / "figures"
 PPTX_PATH = THESIS_DIR / "Paskalina_Mashimba_Defense_Presentation.pptx"
 
-TOTAL_SLIDES = 16
+TOTAL_SLIDES = 17
 
 # Calm Academic Baby Blue / Warm Cream / Soft Beige / Neutral Gray Palette
 BABY_BLUE = RGBColor(0xCB, 0xE7, 0xF7)
@@ -287,7 +287,7 @@ def build():
     # ---------- SLIDE 5: Use Case Diagram ----------
     s5 = prs.slides.add_slide(blank)
     set_bg(s5, WHITE)
-    add_header(s5, "Functional Scope & UML Use-Case Model", "16 Functional Requirements (FR-01 to FR-16) across Student and Administrator actors", 5)
+    add_header(s5, "Functional Scope & UML Use-Case Model", "18 Functional Requirements (FR-01 to FR-18) across Student and Administrator actors", 5)
     add_picture_fit(s5, FIG_DIR / "fig_01_use_case.png", 0.7, 1.35, 11.9, 5.5)
     add_notes(s5, "Students manage subjects, attributed PDFs, clickable Study Plans, Ask AI follow-up Q&A, AI summaries and quizzes, weak-topic tracking, and peer challenges. Administrators manage account status, aggregate metrics, and Security Audit Logs without ever accessing private student notes.")
 
@@ -328,42 +328,50 @@ def build():
     add_picture_fit(s10, FIG_DIR / "ui_11_ask_ai_tutor.png", 6.75, 1.4, 6.1, 5.35)
     add_notes(s10, "This is StudyFlow's key pedagogical advantage over Moodle: inside each subject, dense teacher notes become clickable Study Plan steps. Clicking a step reveals a Simple Guide with exam shortcuts, a targeted Practice Quiz, and the Ask AI side drawer answering follow-up questions with explicit lecturer citations.")
 
-    # ---------- SLIDE 11: Live UI - Material Summary & Active Quiz Feedback ----------
+    # ---------- SLIDE 11: Live UI - Country-Aware Career & AI Outlook + Bilingual EN/PL ----------
+    s11_career = prs.slides.add_slide(blank)
+    set_bg(s11_career, CREAM_BG)
+    add_header(s11_career, "Live UI: Career & AI Relevance by Country + Bilingual EN/PL", "Combating student demotivation in the AI era — dynamic country hiring focus in English & Polish", 11)
+    add_picture_fit(s11_career, FIG_DIR / "ui_12_career_ai_en.png", 0.45, 1.38, 6.1, 5.45)
+    add_picture_fit(s11_career, FIG_DIR / "ui_13_career_ai_pl.png", 6.75, 1.38, 6.1, 5.45)
+    add_notes(s11_career, "Many students lose motivation wondering whether their coursework still matters in the age of AI. StudyFlow adds a dedicated Career & AI tab inside every subject that explains why the subject remains critical, how AI is applied in that field, human skills AI cannot replace, and country-specific hiring priorities—with instant English and Polish switching.")
+
+    # ---------- SLIDE 12: Live UI - Material Summary & Active Quiz Feedback ----------
     s11 = prs.slides.add_slide(blank)
     set_bg(s11, CREAM_BG)
-    add_header(s11, "Live UI: Attributed Summaries & Instant Quiz Feedback", "Clean 3-tab material view (Summary | Quizzes | Original Text) + per-question explanations", 11)
+    add_header(s11, "Live UI: Attributed Summaries & Instant Quiz Feedback", "Clean 3-tab material view (Summary | Quizzes | Original Text) + per-question explanations", 12)
     add_picture_fit(s11, FIG_DIR / "ui_04_material_ai_summary.png", 0.45, 1.4, 6.1, 5.35)
     add_picture_fit(s11, FIG_DIR / "ui_06_quiz_results.png", 6.75, 1.4, 6.1, 5.35)
     add_notes(s11, "On the left, each uploaded material organizes Summary, Quizzes, and Original Text into clean tabs while preserving lecturer attribution. On the right, quiz submission grades answers instantly, flags weak topics below 70%, and explains every answer.")
 
-    # ---------- SLIDE 12: Live UI - Progress Analytics & Privacy-Preserving Admin Audit Log ----------
+    # ---------- SLIDE 13: Live UI - Progress Analytics & Privacy-Preserving Admin Audit Log ----------
     s12 = prs.slides.add_slide(blank)
     set_bg(s12, CREAM_BG)
-    add_header(s12, "Live UI: Longitudinal Analytics & Security Audit Console", "Mastery progression + JSON export (left) · Admin user management & live OWASP audit log (right)", 12)
+    add_header(s12, "Live UI: Longitudinal Analytics & Security Audit Console", "Mastery progression + JSON export (left) · Admin user management & live OWASP audit log (right)", 13)
     add_picture_fit(s12, FIG_DIR / "ui_07_progress_analytics.png", 0.45, 1.4, 6.1, 5.35)
     add_picture_fit(s12, FIG_DIR / "ui_09_admin_panel.png", 6.75, 1.4, 6.1, 5.35)
     add_notes(s12, "On the left, students monitor score trends, weak topics, and mastery badges across all subjects and export their data in open JSON. On the right, the live Administrator console tracks user accounts and displays the real-time Security Audit Log including server-side JWT revocations—while blocking access to private student materials.")
 
-    # ---------- SLIDE 13: Experiments 1 & 2 ----------
+    # ---------- SLIDE 14: Experiments 1 & 2 ----------
     s13 = prs.slides.add_slide(blank)
     set_bg(s13, WHITE)
-    add_header(s13, "Experimental Evaluation: Scalability & AI Reliability", "Exp 1: 100 pages chunked in 2.61 ms  ·  Exp 2: 59.5% → 100% recovery (0% DB corruption, N=200)", 13)
+    add_header(s13, "Experimental Evaluation: Scalability & AI Reliability", "Exp 1: 100 pages chunked in 2.61 ms  ·  Exp 2: 59.5% → 100% recovery (0% DB corruption, N=200)", 14)
     add_picture_fit(s13, FIG_DIR / "fig_05_eval_chunking.png", 0.45, 1.45, 6.1, 5.25)
     add_picture_fit(s13, FIG_DIR / "fig_06_eval_json_reliability.png", 6.75, 1.45, 6.1, 5.25)
     add_notes(s13, "In Experiment 1, semantic chunking scaled linearly up to 100 pages in 2.61 ms at 98.4% chunk utilization. In Experiment 2 across 200 fault-injected trials, single-retry schema repair raised recoverable AI fault recovery from 59.5% to 100% while rejecting all 15 unrecoverable payloads with zero database corruption.")
 
-    # ---------- SLIDE 14: Experiments 3 & 4 ----------
+    # ---------- SLIDE 15: Experiments 3 & 4 ----------
     s14 = prs.slides.add_slide(blank)
     set_bg(s14, WHITE)
-    add_header(s14, "Experimental Evaluation: API Concurrency & Mastery Analytics", "Exp 3: 542 req/s @ 50 users (p95 = 85.35 ms, 0% errors)  ·  Exp 4: Variance-aware mastery", 14)
+    add_header(s14, "Experimental Evaluation: API Concurrency & Mastery Analytics", "Exp 3: 542 req/s @ 50 users (p95 = 85.35 ms, 0% errors)  ·  Exp 4: Variance-aware mastery", 15)
     add_picture_fit(s14, FIG_DIR / "fig_07_eval_api_concurrency.png", 0.45, 1.45, 6.1, 5.25)
     add_picture_fit(s14, FIG_DIR / "fig_08_eval_mastery_convergence.png", 6.75, 1.45, 6.1, 5.25)
     add_notes(s14, "In Experiment 3 against PostgreSQL 16, the API sustained 542 requests/sec across 50 concurrent virtual students with 0% errors and 85.35 ms p95 latency. In Experiment 4, our mastery model promoted consistent high achievers to Expert by attempt 3 while preventing high-variance crammers from earning Expert status.")
 
-    # ---------- SLIDE 15: Limitations & Future Work ----------
+    # ---------- SLIDE 16: Limitations & Future Work ----------
     s15 = prs.slides.add_slide(blank)
     set_bg(s15, CREAM_BG)
-    add_header(s15, "Critical Comments, Limitations & Future Work", "Honest engineering reflection and planned next research steps", 15)
+    add_header(s15, "Critical Comments, Limitations & Future Work", "Honest engineering reflection and planned next research steps", 16)
     add_card(s15, 0.6, 1.45, 5.9, 5.2, "Current Limitations", [
         "Image-only scanned PDFs without embedded text require OCR (detected cleanly with HTTP 422 guidance).",
         "Live abstractive AI quality depends on external Gemini API quotas; local NLP fallback guarantees uptime but is extractive.",
