@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { apiRequest, type MasteryAssessment, type TopicStat } from '../api/client';
 import { MasteryBadge } from '../components/MasteryBadge';
 import { ScoreTrendChart, TopicAccuracyBars, type ScorePoint } from '../components/ProgressCharts';
+import { useLanguage } from '../context/LanguageContext';
 
 interface ProgressData {
   stats: {
@@ -41,6 +42,7 @@ interface ProgressData {
 }
 
 export function ProgressPage() {
+  const { t } = useLanguage();
   const [data, setData] = useState<ProgressData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -74,10 +76,10 @@ export function ProgressPage() {
     <div className="stack-md">
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <h1 className="page-title">All Progress</h1>
+          <h1 className="page-title">{t('progressTitle')}</h1>
         </div>
         <button type="button" className="btn btn-secondary" onClick={handleExport}>
-          <Download size={17} aria-hidden="true" /> Export JSON
+          <Download size={17} aria-hidden="true" /> {t('exportJson')}
         </button>
       </div>
 

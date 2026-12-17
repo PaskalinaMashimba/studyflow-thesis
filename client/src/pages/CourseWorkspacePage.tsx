@@ -1,15 +1,19 @@
 import {
+  Briefcase,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Circle,
+  Compass,
   FileText,
   FileUp,
+  Globe,
   MessageCircle,
   Play,
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
@@ -19,6 +23,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MasteryBadge } from '../components/MasteryBadge';
 import { TopicAccuracyBars } from '../components/ProgressCharts';
 import { StudyTutorDrawer } from '../components/StudyTutorDrawer';
+import { useLanguage } from '../context/LanguageContext';
 
 interface CourseDetailResponse {
   course: {
@@ -92,11 +97,42 @@ interface StudyPlanResponse {
   };
 }
 
-type SubjectTab = 'materials' | 'plan' | 'quizzes' | 'progress';
+interface CareerInsightsResponse {
+  courseId: number;
+  courseName: string;
+  country: string;
+  lang: 'en' | 'pl';
+  supportedCountries: string[];
+  provider: string;
+  model: string;
+  insights: {
+    relevanceSummary: string;
+    howAiIsUsed: string[];
+    employmentFocus: string[];
+    targetRoles: string[];
+    humanEdgeSkills: string[];
+    countryHubNote: string;
+    motivationTip: string;
+  };
+}
+
+const COUNTRY_STORAGE_KEY = 'studyflow_country';
+const DEFAULT_COUNTRIES = [
+  'Poland',
+  'Germany',
+  'United Kingdom',
+  'United States',
+  'Netherlands',
+  'Tanzania',
+  'European Union',
+];
+
+type SubjectTab = 'materials' | 'plan' | 'quizzes' | 'progress' | 'career';
 
 export function CourseWorkspacePage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { lang, t, formatLevel } = useLanguage();
   const [data, setData] = useState<CourseDetailResponse | null>(null);
   const [plan, setPlan] = useState<StudyPlanResponse | null>(null);
   const [tab, setTab] = useState<SubjectTab>('materials');
@@ -107,6 +143,11 @@ export function CourseWorkspacePage() {
   const [stepQuizLoadingId, setStepQuizLoadingId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [statusMsg, setStatusMsg] = useState('');
+
+  // Career & AI Outlook state
+  const [country, setCountry] = useState<string>(() => localStorage.getItem(COUNTRY_STORAGE_KEY) || 'Poland');
+  const [careerData, setCareerData] = useState<CareerInsightsResponse | null>(null);
+  const [careerLoading, setCareerLoading] = useState(false);
 
   // Side AI Tutor drawer
   const [tutorOpen, setTutorOpen] = useState(false);
@@ -146,8 +187,34 @@ export function CourseWorkspacePage() {
     setFilterText('');
     setTutorOpen(false);
     setTutorPrompt('');
+    setCareerData(null);
     void loadWorkspace();
   }, [loadWorkspace]);
+
+  const loadCareerInsights = useCallback(
+    async (selectedCountry: string, selectedLang: 'en' | 'pl') => {
+      if (!id) return;
+      setCareerLoading(true);
+      try {
+        const res = await apiRequest<CareerInsightsResponse>(
+          `/courses/${id}/career-insights?country=${encodeURIComponent(selectedCountry)}&lang=${selectedLang}`
+        );
+        setCareerData(res);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to load career insights.');
+      } finally {
+        setCareerLoading(false);
+      }
+    },
+    [id]
+  );
+
+  useEffect(() => {
+    localStorage.setItem(COUNTRY_STORAGE_KEY, country);
+    if (tab === 'career') {
+      void loadCareerInsights(country, lang);
+    }
+  }, [tab, country, lang, loadCareerInsights]);
 
   const handleGeneratePlan = async () => {
     setPlanBusy(true);
@@ -284,7 +351,7 @@ export function CourseWorkspacePage() {
             setTutorOpen(true);
           }}
         >
-          <MessageCircle size={18} aria-hidden="true" /> Ask AI
+          <MessageCircle size={18} aria-hidden="true" /> {t('askAi')}
         </button>
       </div>
 
@@ -299,7 +366,7 @@ export function CourseWorkspacePage() {
         </div>
       )}
 
-      {/* 4 Clear Tabs Inside Each Subject: Materials -> Study Plan -> Quizzes -> Progress */}
+      {/* 5 Clear Tabs Inside Each Subject: Materials -> Study Plan -> Quizzes -> Progress -> Career & AI */}
       <div className="sf-tabs" role="tablist" aria-label="Subject sections">
         <button
           type="button"
@@ -308,7 +375,7 @@ export function CourseWorkspacePage() {
           className="sf-tab"
           onClick={() => setTab('materials')}
         >
-          Materials ({data.materials.length})
+          {t('tabMaterials')} ({data.materials.length})
         </button>
         <button
           type="button"
@@ -317,7 +384,7 @@ export function CourseWorkspacePage() {
           className="sf-tab"
           onClick={() => setTab('plan')}
         >
-          Study Plan
+          {t('tabStudyPlan')}
         </button>
         <button
           type="button"
@@ -326,7 +393,7 @@ export function CourseWorkspacePage() {
           className="sf-tab"
           onClick={() => setTab('quizzes')}
         >
-          Quizzes ({data.quizzes.length})
+          {t('tabQuizzes')} ({data.quizzes.length})
         </button>
         <button
           type="button"
@@ -335,7 +402,16 @@ export function CourseWorkspacePage() {
           className="sf-tab"
           onClick={() => setTab('progress')}
         >
-          Progress
+          {t('tabProgress')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'career'}
+          className="sf-tab"
+          onClick={() => setTab('career')}
+        >
+          {t('tabCareerAi')}
         </button>
       </div>
 
@@ -379,10 +455,10 @@ export function CourseWorkspacePage() {
                 <div className="row-between" style={{ marginBottom: '0.6rem' }}>
                   <div>
                     <strong>
-                      {plan?.progress.completed ?? 0} of {plan?.progress.total ?? 0} steps completed
+                      {plan?.progress.completed ?? 0} / {plan?.progress.total ?? 0} {t('stepsCompleted')}
                     </strong>
                     <span style={{ marginInlineStart: '0.6rem', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-                      Level: {data.mastery.level}
+                      {t('level')}: {formatLevel(data.mastery.level)}
                     </span>
                   </div>
                   <button
@@ -391,11 +467,33 @@ export function CourseWorkspacePage() {
                     onClick={handleGeneratePlan}
                     disabled={planBusy}
                   >
-                    <RefreshCw size={14} aria-hidden="true" /> {planBusy ? 'Updating…' : 'Rebuild Plan'}
+                    <RefreshCw size={14} aria-hidden="true" /> {planBusy ? t('rebuilding') : t('rebuildPlan')}
                   </button>
                 </div>
                 <div className="progress-track">
                   <div className="progress-fill" style={{ width: `${plan?.progress.percent ?? 0}%` }} />
+                </div>
+                <div
+                  className="row-between"
+                  style={{
+                    marginTop: '0.85rem',
+                    paddingTop: '0.75rem',
+                    borderTop: '1px solid var(--border)',
+                    fontSize: '0.9rem',
+                  }}
+                >
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    <Compass size={15} aria-hidden="true" style={{ verticalAlign: '-2px', marginInlineEnd: 6 }} />
+                    {t('careerTeaser')}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    style={{ color: 'var(--gray-dark)', fontWeight: 600 }}
+                    onClick={() => setTab('career')}
+                  >
+                    {t('viewCareerOutlook')} →
+                  </button>
                 </div>
               </div>
 
@@ -434,7 +532,7 @@ export function CourseWorkspacePage() {
                             onClick={() => setExpandedStepId(isOpen ? null : step.id)}
                           >
                             <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                              STEP {step.order} · {step.targetLevel.toUpperCase()}
+                              {t('stepLabel')} {step.order} · {formatLevel(step.targetLevel).toUpperCase()}
                               {step.bestScore !== null ? ` · ${step.bestScore}%` : ''}
                             </span>
                             <span className="step-title-text">
@@ -456,24 +554,24 @@ export function CourseWorkspacePage() {
                             onClick={() => void handleStartStepQuiz(step)}
                           >
                             <Play size={14} aria-hidden="true" />{' '}
-                            {stepQuizLoadingId === step.id ? 'Preparing…' : 'Quiz'}
+                            {stepQuizLoadingId === step.id ? t('pleaseWait') : t('quizShort')}
                           </button>
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
                             onClick={() => openTutorForStep(step)}
                           >
-                            <MessageCircle size={14} aria-hidden="true" /> Ask AI
+                            <MessageCircle size={14} aria-hidden="true" /> {t('askAi')}
                           </button>
                           <span className={`badge ${step.isCompleted ? 'badge-medium' : 'badge-beginner'}`}>
-                            {step.isCompleted ? 'Done' : 'To Study'}
+                            {step.isCompleted ? t('mastered') : t('toStudy')}
                           </span>
                         </div>
                       </div>
 
                       {isOpen && (
                         <div className="step-notes-panel">
-                          <div className="step-notes-label">Simple Guide &amp; Key Points</div>
+                          <div className="step-notes-label">{t('simpleGuideHeading')}</div>
                           <p style={{ margin: '0 0 0.75rem', fontSize: '0.96rem', color: 'var(--gray-dark)' }}>
                             {step.summary}
                           </p>
@@ -493,14 +591,14 @@ export function CourseWorkspacePage() {
                               disabled={stepQuizLoadingId === step.id}
                               onClick={() => void handleStartStepQuiz(step)}
                             >
-                              <Play size={14} aria-hidden="true" /> Practice Quiz
+                              <Play size={14} aria-hidden="true" /> {t('practiceQuiz')}
                             </button>
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
                               onClick={() => openTutorForStep(step)}
                             >
-                              <MessageCircle size={14} aria-hidden="true" /> Ask AI Follow-Up
+                              <MessageCircle size={14} aria-hidden="true" /> {t('askAiFollowUp')}
                             </button>
                           </div>
                         </div>
@@ -757,6 +855,138 @@ export function CourseWorkspacePage() {
               </div>
             )}
           </div>
+        </section>
+      )}
+
+      {/* TAB 5: CAREER & AI RELEVANCE (COUNTRY-AWARE) */}
+      {tab === 'career' && (
+        <section role="tabpanel" className="stack-md">
+          <div className="card row-between">
+            <div>
+              <h2 className="card-title" style={{ margin: '0 0 0.2rem' }}>
+                <Briefcase size={18} aria-hidden="true" style={{ verticalAlign: '-3px', marginInlineEnd: 8 }} />
+                {t('careerTitle')}
+              </h2>
+              <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{data.course.name}</div>
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', fontWeight: 600 }}>
+              <Globe size={16} color="var(--gray-mid)" aria-hidden="true" />
+              <span>{t('countryLabel')}</span>
+              <select
+                aria-label={t('countryLabel')}
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                style={{ width: 'auto', minHeight: 42, padding: '0.25rem 0.75rem' }}
+              >
+                {(careerData?.supportedCountries ?? DEFAULT_COUNTRIES).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {careerLoading || !careerData ? (
+            <div className="card" style={{ color: 'var(--text-muted)' }}>
+              {t('loadingCareer')}
+            </div>
+          ) : (
+            <>
+              <div className="card">
+                <h3 className="card-title" style={{ fontSize: '1.05rem', marginBottom: '0.5rem' }}>
+                  <Sparkles size={16} aria-hidden="true" style={{ verticalAlign: '-2px', marginInlineEnd: 7 }} />
+                  {t('whyItMatters')}
+                </h3>
+                <p style={{ margin: '0 0 0.9rem', color: 'var(--gray-dark)' }}>
+                  {careerData.insights.relevanceSummary}
+                </p>
+                <div
+                  style={{
+                    background: 'var(--baby-blue-tint)',
+                    border: '1px solid var(--baby-blue)',
+                    borderRadius: 'var(--radius-sm)',
+                    padding: '0.75rem 1rem',
+                    fontSize: '0.94rem',
+                    color: 'var(--gray-dark)',
+                  }}
+                >
+                  <strong>{careerData.insights.motivationTip}</strong>
+                </div>
+              </div>
+
+              <div className="grid-2">
+                <div className="card">
+                  <h3 className="card-title" style={{ fontSize: '1.02rem' }}>
+                    {t('howAiUsed')}
+                  </h3>
+                  <ul style={{ margin: '0 0 0 1.2rem', padding: 0, color: 'var(--gray-dark)' }}>
+                    {careerData.insights.howAiIsUsed.map((item, idx) => (
+                      <li key={idx} style={{ marginBottom: '0.55rem', fontSize: '0.95rem' }}>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="card">
+                  <h3 className="card-title" style={{ fontSize: '1.02rem' }}>
+                    {t('whatToFocus')} ({careerData.country})
+                  </h3>
+                  <ul style={{ margin: '0 0 0 1.2rem', padding: 0, color: 'var(--gray-dark)' }}>
+                    {careerData.insights.employmentFocus.map((item, idx) => (
+                      <li key={idx} style={{ marginBottom: '0.55rem', fontSize: '0.95rem' }}>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <div className="grid-2">
+                <div className="card">
+                  <h3 className="card-title" style={{ fontSize: '1.02rem' }}>
+                    {t('targetRoles')} · {careerData.country}
+                  </h3>
+                  <div className="flex-wrap-gap" style={{ marginBottom: '0.9rem' }}>
+                    {careerData.insights.targetRoles.map((role) => (
+                      <span key={role} className="badge badge-medium">
+                        {role}
+                      </span>
+                    ))}
+                  </div>
+                  <div
+                    style={{
+                      background: 'var(--cream)',
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--radius-sm)',
+                      padding: '0.75rem 0.95rem',
+                      fontSize: '0.9rem',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    <strong style={{ display: 'block', color: 'var(--gray-dark)', marginBottom: '0.2rem' }}>
+                      {t('marketSnapshot')}
+                    </strong>
+                    {careerData.insights.countryHubNote}
+                  </div>
+                </div>
+
+                <div className="card">
+                  <h3 className="card-title" style={{ fontSize: '1.02rem' }}>
+                    {t('humanEdge')}
+                  </h3>
+                  <ul style={{ margin: '0 0 0 1.2rem', padding: 0, color: 'var(--gray-dark)' }}>
+                    {careerData.insights.humanEdgeSkills.map((skill, idx) => (
+                      <li key={idx} style={{ marginBottom: '0.55rem', fontSize: '0.95rem' }}>
+                        {skill}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </>
+          )}
         </section>
       )}
 

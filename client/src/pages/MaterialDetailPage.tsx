@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { StudyTutorDrawer } from '../components/StudyTutorDrawer';
+import { useLanguage } from '../context/LanguageContext';
 
 interface MaterialDetail {
   material: {
@@ -48,6 +49,7 @@ type ActiveTab = 'summary' | 'quizzes' | 'source';
 export function MaterialDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [data, setData] = useState<MaterialDetail | null>(null);
   const [tab, setTab] = useState<ActiveTab>('summary');
   const [loading, setLoading] = useState(true);
@@ -214,7 +216,7 @@ export function MaterialDetailPage() {
           className="sf-tab"
           onClick={() => setTab('summary')}
         >
-          Summary
+          {t('tabSummary')}
         </button>
         <button
           type="button"
@@ -223,7 +225,7 @@ export function MaterialDetailPage() {
           className="sf-tab"
           onClick={() => setTab('quizzes')}
         >
-          Quizzes ({data.quizzes.length})
+          {t('tabQuizzes')} ({data.quizzes.length})
         </button>
         <button
           type="button"
@@ -232,7 +234,7 @@ export function MaterialDetailPage() {
           className="sf-tab"
           onClick={() => setTab('source')}
         >
-          Original Text ({data.material.pageCount}p)
+          {t('tabOriginalText')} ({data.material.pageCount}p)
         </button>
       </div>
 
@@ -263,14 +265,14 @@ export function MaterialDetailPage() {
                   onClick={handleGenerateSummary}
                   disabled={jobProgress !== null}
                 >
-                  <Sparkles size={15} aria-hidden="true" /> Regenerate
+                  <Sparkles size={15} aria-hidden="true" /> {t('regenerate')}
                 </button>
               </div>
 
               <p style={{ margin: 0 }}>{latestSummary.overview}</p>
 
               <div>
-                <h3 style={{ margin: '0 0 0.6rem', fontSize: '1rem', color: 'var(--gray-dark)' }}>Key Concepts</h3>
+                <h3 style={{ margin: '0 0 0.6rem', fontSize: '1rem', color: 'var(--gray-dark)' }}>{t('keyConcepts')}</h3>
                 <div className="grid-2">
                   {latestSummary.keyConcepts.map((kc, idx) => (
                     <div
@@ -292,7 +294,7 @@ export function MaterialDetailPage() {
               </div>
 
               <div>
-                <h3 style={{ margin: '0 0 0.6rem', fontSize: '1rem', color: 'var(--gray-dark)' }}>Key Points</h3>
+                <h3 style={{ margin: '0 0 0.6rem', fontSize: '1rem', color: 'var(--gray-dark)' }}>{t('keyPoints')}</h3>
                 <div className="stack-sm">
                   {latestSummary.sections.map((sec, idx) => (
                     <div key={idx}>
@@ -368,7 +370,7 @@ export function MaterialDetailPage() {
               onClick={handleGenerateQuiz}
               disabled={jobProgress !== null}
             >
-              <Brain size={17} aria-hidden="true" /> Generate Quiz
+              <Brain size={17} aria-hidden="true" /> {t('generateQuiz')}
             </button>
           </div>
 
@@ -387,7 +389,7 @@ export function MaterialDetailPage() {
                     </div>
                   </div>
                   <Link to={`/quizzes/${q.id}`} className="btn btn-primary btn-sm">
-                    <Play size={14} aria-hidden="true" /> Start
+                    <Play size={14} aria-hidden="true" /> {t('startQuiz')}
                   </Link>
                 </div>
               ))}

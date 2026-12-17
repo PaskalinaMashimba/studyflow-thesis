@@ -2,9 +2,12 @@ import { Eye, EyeOff } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 
 export function AuthPage() {
   const { login, register } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -48,13 +51,16 @@ export function AuthPage() {
   return (
     <main className="auth-page">
       <div className="auth-card">
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.4rem' }}>
+          <LanguageSwitcher compact />
+        </div>
         <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
           <div className="brand-mark" style={{ margin: '0 auto 0.75rem', width: 46, height: 46, fontSize: '1.1rem' }}>
             SF
           </div>
           <h1 style={{ margin: 0, fontSize: '1.55rem', fontWeight: 800, color: 'var(--gray-dark)' }}>StudyFlow</h1>
           <p style={{ margin: '0.25rem 0 0', fontSize: '0.94rem', color: 'var(--text-muted)' }}>
-            Personal study workspace
+            {t('appSubtitle')}
           </p>
         </div>
 
@@ -68,7 +74,7 @@ export function AuthPage() {
               setError('');
             }}
           >
-            Sign In
+            {t('signIn')}
           </button>
           <button
             type="button"
@@ -79,7 +85,7 @@ export function AuthPage() {
               setError('');
             }}
           >
-            Create Account
+            {t('createAccount')}
           </button>
         </div>
 
@@ -92,7 +98,7 @@ export function AuthPage() {
         <form onSubmit={handleSubmit} method="POST">
           {mode === 'register' && (
             <div className="form-group">
-              <label htmlFor="auth-fullname">Full name</label>
+              <label htmlFor="auth-fullname">{t('fullName')}</label>
               <input
                 id="auth-fullname"
                 name="fullName"
@@ -102,13 +108,13 @@ export function AuthPage() {
                 minLength={2}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Your name"
+                placeholder={t('yourName')}
               />
             </div>
           )}
 
           <div className="form-group">
-            <label htmlFor="auth-email">Email</label>
+            <label htmlFor="auth-email">{t('email')}</label>
             <input
               id="auth-email"
               name="email"
@@ -124,7 +130,7 @@ export function AuthPage() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="auth-password">Password</label>
+            <label htmlFor="auth-password">{t('password')}</label>
             <div className="password-wrap">
               <input
                 id="auth-password"
@@ -135,13 +141,13 @@ export function AuthPage() {
                 minLength={mode === 'register' ? 8 : 1}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={mode === 'register' ? 'At least 8 characters' : 'Password'}
+                placeholder={mode === 'register' ? t('passwordMin') : t('password')}
               />
               <button
                 type="button"
                 className="password-toggle"
                 aria-pressed={showPassword}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-label={showPassword ? t('hidePassword') : t('showPassword')}
                 onClick={() => setShowPassword((v) => !v)}
               >
                 {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
@@ -150,7 +156,7 @@ export function AuthPage() {
           </div>
 
           <button type="submit" className="btn btn-accent" style={{ width: '100%' }} disabled={submitting}>
-            {submitting ? 'Please wait…' : mode === 'login' ? 'Sign In' : 'Create Account'}
+            {submitting ? t('pleaseWait') : mode === 'login' ? t('signIn') : t('createAccount')}
           </button>
         </form>
 
@@ -166,10 +172,10 @@ export function AuthPage() {
           }}
         >
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => fillDemo('student')}>
-            Student Demo
+            {t('studentDemo')}
           </button>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => fillDemo('admin')}>
-            Admin Demo
+            {t('adminDemo')}
           </button>
         </div>
       </div>

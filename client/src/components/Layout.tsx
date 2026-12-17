@@ -14,9 +14,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { apiRequest, type CourseCard } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function Layout() {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [subjects, setSubjects] = useState<CourseCard[]>([]);
@@ -101,7 +104,7 @@ export function Layout() {
               navigate('/?new=1');
             }}
           >
-            <Plus size={17} aria-hidden="true" /> New Subject
+            <Plus size={17} aria-hidden="true" /> {t('newSubject')}
           </button>
           <button
             type="button"
@@ -112,7 +115,7 @@ export function Layout() {
               navigate('/materials?new=1');
             }}
           >
-            <FileUp size={16} aria-hidden="true" /> New Material
+            <FileUp size={16} aria-hidden="true" /> {t('newMaterial')}
           </button>
         </div>
 
@@ -120,8 +123,8 @@ export function Layout() {
           <div style={{ marginBottom: '0.75rem' }}>
             <input
               type="search"
-              aria-label="Search subjects"
-              placeholder="Find subject…"
+              aria-label={t('findSubject')}
+              placeholder={t('findSubject')}
               value={sidebarSearch}
               onChange={(e) => setSidebarSearch(e.target.value)}
               style={{
@@ -135,7 +138,7 @@ export function Layout() {
           </div>
         )}
 
-        <div className="sidebar-section-label">My Subjects</div>
+        <div className="sidebar-section-label">{t('mySubjects')}</div>
 
         <nav style={{ flex: 1, overflowY: 'auto' }}>
           <ul className="nav-list">
@@ -147,7 +150,7 @@ export function Layout() {
                 onClick={() => setDrawerOpen(false)}
               >
                 <BookOpen size={17} aria-hidden="true" />
-                <span>All Subjects</span>
+                <span>{t('allSubjects')}</span>
               </NavLink>
             </li>
             <li>
@@ -157,7 +160,7 @@ export function Layout() {
                 onClick={() => setDrawerOpen(false)}
               >
                 <FileText size={17} aria-hidden="true" />
-                <span>Materials</span>
+                <span>{t('materials')}</span>
               </NavLink>
             </li>
             {filteredSubjects.map((sub) => (
@@ -186,7 +189,7 @@ export function Layout() {
                 onClick={() => setDrawerOpen(false)}
               >
                 <BarChart3 size={17} aria-hidden="true" />
-                <span>All Progress</span>
+                <span>{t('allProgress')}</span>
               </NavLink>
             </li>
             <li>
@@ -196,7 +199,7 @@ export function Layout() {
                 onClick={() => setDrawerOpen(false)}
               >
                 <Users size={17} aria-hidden="true" />
-                <span>Study Together</span>
+                <span>{t('studyTogether')}</span>
               </NavLink>
             </li>
             {user?.role === 'admin' && (
@@ -207,14 +210,17 @@ export function Layout() {
                   onClick={() => setDrawerOpen(false)}
                 >
                   <Shield size={17} aria-hidden="true" />
-                  <span>Admin</span>
+                  <span>{t('admin')}</span>
                 </NavLink>
               </li>
             )}
           </ul>
 
-          <div className="user-chip">
-            <div className="user-chip-name">{user?.fullName}</div>
+          <div className="row-between" style={{ marginBottom: '0.55rem' }}>
+            <div className="user-chip" style={{ marginBottom: 0 }}>
+              <div className="user-chip-name">{user?.fullName}</div>
+            </div>
+            <LanguageSwitcher compact />
           </div>
           <button
             type="button"
@@ -222,7 +228,7 @@ export function Layout() {
             style={{ width: '100%', justifyContent: 'flex-start', color: 'var(--gray-dark)' }}
             onClick={handleLogout}
           >
-            <LogOut size={17} aria-hidden="true" /> Sign Out
+            <LogOut size={17} aria-hidden="true" /> {t('signOut')}
           </button>
         </div>
       </aside>

@@ -1,6 +1,7 @@
 import { CheckCircle2, Play, Swords, Users } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../api/client';
+import { useLanguage } from '../context/LanguageContext';
 
 interface ChallengeSummary {
   id: number;
@@ -39,6 +40,7 @@ interface ActiveChallenge {
 }
 
 export function ChallengesPage() {
+  const { t } = useLanguage();
   const [challenges, setChallenges] = useState<ChallengeSummary[]>([]);
   const [quizzes, setQuizzes] = useState<Array<{ id: number; title: string; courseName: string }>>([]);
   const [selectedQuizId, setSelectedQuizId] = useState('');
@@ -143,7 +145,7 @@ export function ChallengesPage() {
     <div className="stack-md">
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <h1 className="page-title">Study Together</h1>
+          <h1 className="page-title">{t('studyTogetherTitle')}</h1>
         </div>
       </div>
 

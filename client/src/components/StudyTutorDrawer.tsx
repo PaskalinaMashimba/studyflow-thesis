@@ -1,6 +1,7 @@
 import { MessageCircle, Send, Trash2, X } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../api/client';
+import { useLanguage } from '../context/LanguageContext';
 
 interface TutorMessage {
   id: number;
@@ -37,6 +38,7 @@ export function StudyTutorDrawer({
   initialPrompt = '',
   onClose,
 }: StudyTutorDrawerProps) {
+  const { t } = useLanguage();
   const [messages, setMessages] = useState<TutorMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -112,21 +114,17 @@ export function StudyTutorDrawer({
 
   if (!open) return null;
 
-  const quickPrompts = [
-    'What should I focus on next?',
-    'Explain the main idea simply',
-    'Give me a practical example',
-  ];
+  const quickPrompts = [t('quickPrompt1'), t('quickPrompt2'), t('quickPrompt3')];
 
   return (
     <>
       <div className="tutor-backdrop" aria-hidden="true" onClick={onClose} />
-      <aside className="tutor-drawer" aria-label={`Ask AI about ${courseName}`}>
+      <aside className="tutor-drawer" aria-label={`${t('askAi')} — ${courseName}`}>
         <header className="tutor-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
             <MessageCircle size={19} color="var(--gray-dark)" aria-hidden="true" />
             <div>
-              <strong style={{ display: 'block', fontSize: '1rem', lineHeight: 1.2 }}>Ask AI</strong>
+              <strong style={{ display: 'block', fontSize: '1rem', lineHeight: 1.2 }}>{t('askAi')}</strong>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{courseName}</span>
             </div>
           </div>
@@ -153,7 +151,7 @@ export function StudyTutorDrawer({
           ) : messages.length === 0 ? (
             <div style={{ padding: '0.75rem 0' }}>
               <p style={{ margin: '0 0 0.85rem', color: 'var(--text-muted)', fontSize: '0.94rem' }}>
-                Ask any follow-up question about your {courseName} notes.
+                {t('askAiSubtitle')}
               </p>
               <div className="stack-sm">
                 {quickPrompts.map((qp) => (
@@ -175,7 +173,7 @@ export function StudyTutorDrawer({
                 <div style={{ whiteSpace: 'pre-line' }}>{renderFormattedText(m.content)}</div>
                 {m.role === 'assistant' && m.citations?.length > 0 && (
                   <div className="tutor-cite">
-                    Source: {m.citations.map((c) => `${c.materialTitle} (${c.authorName})`).join(' · ')}
+                    {t('sourceLabel')}: {m.citations.map((c) => `${c.materialTitle} (${c.authorName})`).join(' · ')}
                   </div>
                 )}
               </div>
@@ -183,7 +181,7 @@ export function StudyTutorDrawer({
           )}
           {sending && (
             <div className="tutor-bubble tutor-ai" style={{ color: 'var(--text-muted)' }}>
-              Thinking…
+              {t('thinking')}
             </div>
           )}
           {error && (
@@ -198,7 +196,7 @@ export function StudyTutorDrawer({
           <input
             type="text"
             aria-label="Ask a follow-up question"
-            placeholder="Ask about your notes…"
+            placeholder={t('askPlaceholder')}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {

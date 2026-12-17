@@ -3,6 +3,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { apiRequest, type CourseCard } from '../api/client';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { useLanguage } from '../context/LanguageContext';
 
 interface MaterialListItem {
   id: number;
@@ -20,6 +21,7 @@ interface MaterialListItem {
 }
 
 export function MaterialsPage() {
+  const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [materials, setMaterials] = useState<MaterialListItem[]>([]);
   const [subjects, setSubjects] = useState<CourseCard[]>([]);
@@ -137,14 +139,14 @@ export function MaterialsPage() {
   return (
     <div className="stack-md">
       <div className="page-header" style={{ marginBottom: 0 }}>
-        <h1 className="page-title">Materials</h1>
+        <h1 className="page-title">{t('materials')}</h1>
         <button
           type="button"
           className="btn btn-accent"
           onClick={() => setShowUpload((v) => !v)}
           aria-expanded={showUpload}
         >
-          <FileUp size={17} aria-hidden="true" /> New Material
+          <FileUp size={17} aria-hidden="true" /> {t('newMaterial')}
         </button>
       </div>
 

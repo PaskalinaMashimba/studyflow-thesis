@@ -4,8 +4,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiRequest, type CourseCard } from '../api/client';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MasteryBadge } from '../components/MasteryBadge';
+import { useLanguage } from '../context/LanguageContext';
 
 export function DashboardPage() {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [subjects, setSubjects] = useState<CourseCard[]>([]);
@@ -101,7 +103,7 @@ export function DashboardPage() {
     <div>
       <div className="page-header">
         <div>
-          <h1 className="page-title">My Subjects</h1>
+          <h1 className="page-title">{t('mySubjects')}</h1>
         </div>
         <button
           type="button"
@@ -109,7 +111,7 @@ export function DashboardPage() {
           onClick={() => setShowCreate((v) => !v)}
           aria-expanded={showCreate}
         >
-          <Plus size={18} aria-hidden="true" /> New Subject
+          <Plus size={18} aria-hidden="true" /> {t('newSubject')}
         </button>
       </div>
 
@@ -121,11 +123,11 @@ export function DashboardPage() {
 
       {showCreate && (
         <section className="card" style={{ marginBottom: '1.5rem' }} aria-label="Add subject">
-          <h2 className="card-title">Add a Subject</h2>
+          <h2 className="card-title">{t('addSubjectTitle')}</h2>
           <form onSubmit={handleCreate}>
             <div className="grid-2">
               <div className="form-group">
-                <label htmlFor="sub-name">Subject name</label>
+                <label htmlFor="sub-name">{t('subjectName')}</label>
                 <input
                   id="sub-name"
                   type="text"
@@ -138,7 +140,7 @@ export function DashboardPage() {
                 />
               </div>
               <div className="form-group">
-                <label htmlFor="sub-tag">Label (optional)</label>
+                <label htmlFor="sub-tag">{t('subjectCode')}</label>
                 <input
                   id="sub-tag"
                   type="text"
@@ -150,10 +152,10 @@ export function DashboardPage() {
             </div>
             <div className="flex-wrap-gap">
               <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? 'Creating…' : 'Create Subject'}
+                {saving ? t('pleaseWait') : t('saveSubject')}
               </button>
               <button type="button" className="btn btn-secondary" onClick={closeCreate}>
-                Cancel
+                {t('cancel')}
               </button>
             </div>
           </form>
@@ -170,8 +172,8 @@ export function DashboardPage() {
           />
           <input
             type="search"
-            aria-label="Search your subjects"
-            placeholder="Search subjects…"
+            aria-label={t('findSubject')}
+            placeholder={t('findSubject')}
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
             style={{ paddingInlineStart: '2.5rem' }}
@@ -211,12 +213,11 @@ export function DashboardPage() {
 
               <div className="row-between" style={{ marginTop: 'auto', paddingTop: '0.75rem' }}>
                 <span style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-                  {subject.counts.materials} file{subject.counts.materials === 1 ? '' : 's'} · {subject.counts.quizzes}{' '}
-                  quiz{subject.counts.quizzes === 1 ? '' : 'zes'}
+                  {subject.counts.materials} {t('materialsCount')} · {subject.counts.quizzes} {t('quizzesCount')}
                 </span>
                 <div className="flex-wrap-gap">
                   <Link to={`/courses/${subject.id}`} className="btn btn-primary btn-sm">
-                    Open
+                    {t('openSubject')}
                   </Link>
                   <button
                     type="button"

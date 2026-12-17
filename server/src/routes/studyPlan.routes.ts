@@ -4,6 +4,12 @@ import { query } from '../db/pool.js';
 import { requireAuth } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { generateQuizFromMaterial } from '../services/aiProvider.js';
+import {
+  generateCareerInsights,
+  SUPPORTED_COUNTRIES,
+  type SupportedCountry,
+  type SupportedLang,
+} from '../services/careerInsightService.js';
 import { answerTutorQuestion, generateCourseStudyPlan } from '../services/studyPlanService.js';
 
 export const studyPlanRouter = Router();
@@ -409,6 +415,52 @@ studyPlanRouter.delete('/:id/tutor', async (req, res, next) => {
       req.user!.id,
     ]);
     res.json({ message: 'Chat cleared.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+studyPlanRouter.get('/:id/career-insights', async (req, res, next) => {
+  try {
+    const courseId = Number(req.params.id);
+    const rawCountry = typeof req.query.country === 'string' ? req.query.country.trim() : 'Poland';
+    const country: SupportedCountry = (SUPPORTED_COUNTRIES as string[]).includes(rawCountry)
+      ? (rawCountry as SupportedCountry)
+      : 'Poland';
+    const lang: SupportedLang = req.query.lang === 'pl' ? 'pl' : 'en';
+
+    const courseRes = await query<{ id: string; name: string; description: string }>(
+      'SELECT id, name, description FROM courses WHERE id = $1 AND user_id = $2',
+      [courseId, req.user!.id]
+    );
+    const course = courseRes.rows[0];
+    if (!course) {
+      throw new AppError(404, 'Subject not found.');
+    }
+
+    const matRes = await query<{ title: string }>(
+      'SELECT title FROM materials WHERE course_id = $1 AND user_id = $2 ORDER BY created_at DESC LIMIT 12',
+      [courseId, req.user!.id]
+    );
+
+    const result = await generateCareerInsights({
+      courseName: course.name,
+      courseDescription: course.description,
+      materialTitles: matRes.rows.map((r) => r.title),
+      country,
+      lang,
+    });
+
+    res.json({
+      courseId,
+      courseName: course.name,
+      country,
+      lang,
+      supportedCountries: SUPPORTED_COUNTRIES,
+      provider: result.provider,
+      model: result.model,
+      insights: result.insights,
+    });
   } catch (err) {
     next(err);
   }

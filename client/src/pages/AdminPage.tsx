@@ -2,6 +2,7 @@ import { ShieldCheck, UserCheck, UserX } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 interface AdminOverview {
   stats: {
@@ -37,6 +38,7 @@ interface AdminOverview {
 
 export function AdminPage() {
   const { user: currentUser } = useAuth();
+  const { t } = useLanguage();
   const [data, setData] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -81,11 +83,11 @@ export function AdminPage() {
     <div className="stack-md">
       <div className="page-header" style={{ marginBottom: 0 }}>
         <div>
-          <h1 className="page-title">System Administration</h1>
-          <p className="page-subtitle">User accounts and platform overview.</p>
+          <h1 className="page-title">{t('adminTitle')}</h1>
+          <p className="page-subtitle">{t('adminSubtitle')}</p>
         </div>
         <span className="badge badge-medium">
-          <ShieldCheck size={15} aria-hidden="true" /> Privacy-Preserving Admin Mode
+          <ShieldCheck size={15} aria-hidden="true" /> {t('privacyAdminBadge')}
         </span>
       </div>
 
@@ -127,7 +129,7 @@ export function AdminPage() {
 
       <div tabIndex={0} role="region" aria-labelledby="admin-users-caption" className="table-wrapper">
         <table className="sf-table">
-          <caption id="admin-users-caption">User Accounts ({data.users.length})</caption>
+          <caption id="admin-users-caption">{t('userAccountsTitle')} ({data.users.length})</caption>
           <thead>
             <tr>
               <th>Full Name</th>
@@ -186,7 +188,7 @@ export function AdminPage() {
       {data.auditLogs && data.auditLogs.length > 0 && (
         <div tabIndex={0} role="region" aria-labelledby="admin-audit-caption" className="table-wrapper">
           <table className="sf-table">
-            <caption id="admin-audit-caption">Recent Security Audit Log ({data.auditLogs.length})</caption>
+            <caption id="admin-audit-caption">{t('securityAuditTitle')} ({data.auditLogs.length})</caption>
             <thead>
               <tr>
                 <th>Event</th>
