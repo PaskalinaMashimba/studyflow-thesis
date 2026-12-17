@@ -15,9 +15,9 @@
 
 University students routinely accumulate lecture slides, textbook chapters, laboratory sheets, and handwritten notes across disconnected folders and applications. While reading through these materials feels productive, cognitive psychology research consistently demonstrates that passive re-reading produces weak long-term retention compared to active retrieval practice. Existing digital tools address isolated parts of this problem: institutional Learning Management Systems such as Moodle center on instructor administration rather than personal study, flashcard tools such as Anki demand heavy manual authoring, and general-purpose AI notebook tools generate summaries without organizing longitudinal course progress or pinpointing recurring conceptual gaps.
 
-This thesis presents the design, implementation, and experimental evaluation of **StudyFlow**, a full-stack web application built to manage a student's personal learning process from initial document upload through structured revision and measurable mastery. The system organizes materials into dedicated course workspaces, extracts text from uploaded PDF and text files, and applies a six-stage processing pipeline—comprising magic-byte file verification, text extraction, sentence-aware overlapping chunking, Gemini API structured generation (`@google/genai`), strict JSON schema validation with automatic repair retry, and relational storage—to produce structured study summaries and topic-tagged multiple-choice quizzes. A deterministic local academic NLP fallback ensures uninterrupted operation when external AI credentials are unavailable. Every generated artifact preserves explicit lecturer attribution, remains strictly private to its owner by default, and supports immediate cascading deletion.
+This thesis presents the design, implementation, and experimental evaluation of **StudyFlow**, a full-stack web application built to manage a student's personal learning process from initial document upload through guided step-by-step revision and measurable mastery. The system organizes materials into dedicated subject workspaces, extracts text from uploaded PDF and text files, and applies a six-stage processing pipeline—comprising magic-byte file verification, text extraction, sentence-aware overlapping chunking, Gemini API structured generation (`@google/genai`), strict JSON schema validation with automatic repair retry, and relational storage—to produce structured study summaries, topic-tagged multiple-choice quizzes, clickable step-by-step study plans with simplified notes and shortcuts, and a context-grounded side AI tutor with source citations. A deterministic local academic NLP fallback ensures uninterrupted operation when external AI credentials are unavailable. Every generated artifact preserves explicit lecturer attribution, remains strictly private to its owner by default, and supports immediate cascading deletion.
 
-Beyond core document and quiz workflows, StudyFlow tracks chronological attempt history, detects weak topics below a 70% accuracy threshold, computes multi-criteria subject mastery tiers (`Beginner`, `Medium`, `Expert`) that reward both accuracy and consistency, provides portable JSON data export, and implements an opt-in social learning extension for peer quiz challenges and pair study sessions without exposing private course documents. The system is implemented in React, TypeScript, Node.js, Express, and PostgreSQL 16, verified by 15 automated unit and database integration tests plus end-to-end browser checks across all views with zero runtime errors. Empirical evaluation confirms linear chunking scalability up to 100-page documents (2.61 ms chunking time), 100% recovery of recoverable malformed AI responses across 200 fault-injected trials with zero corrupted database writes, sustained API throughput of 542.0 requests per second at 50 concurrent virtual students with 0% error rate, and reliable convergence of mastery classification across distinct learner trajectories.
+Beyond core document and quiz workflows, StudyFlow tracks chronological attempt history, detects weak topics below a 70% accuracy threshold, computes multi-criteria subject mastery tiers (`Beginner`, `Medium`, `Expert`) that reward both accuracy and consistency, provides portable JSON data export, implements an opt-in social learning extension for peer quiz challenges and pair study sessions without exposing private course documents, and enforces OWASP-aligned security controls including server-side JWT revocation (`jti` deny-list), brute-force authentication rate limiting, strong password complexity policies, security audit logging, and hardened HTTP response headers. The system is implemented in React 19, TypeScript, Node.js, Express, and a 14-table PostgreSQL 16 database, verified by 16 automated unit and database integration tests plus live cloud end-to-end browser checks across all views with zero runtime errors. Empirical evaluation confirms linear chunking scalability up to 100-page documents (2.61 ms chunking time), 100% recovery of recoverable malformed AI responses across 200 fault-injected trials with zero corrupted database writes, sustained API throughput of 542.0 requests per second at 50 concurrent virtual students with 0% error rate, and reliable convergence of mastery classification across distinct learner trajectories.
 
 **Keywords:** learning management system, active recall, automated summarization, quiz generation, large language models, PostgreSQL, React, TypeScript, REST API, learning analytics.
 
@@ -27,9 +27,9 @@ Beyond core document and quiz workflows, StudyFlow tracks chronological attempt 
 
 Studenci uczelni wyższych gromadzą na co dzień prezentacje wykładowe, rozdziały podręczników, instrukcje laboratoryjne oraz własne notatki w rozproszonych katalogach i niezależnych aplikacjach. Choć wielokrotne bierne czytanie materiałów daje poczucie postępu, badania z zakresu psychologii poznawczej dowodzą, że jest ono znacznie mniej skuteczne dla trwałego zapamiętywania niż aktywne przywoływanie wiedzy w formie regularnych testów. Dostępne obecnie narzędzia rozwiązują jedynie wybrane fragmenty tego problemu: uczelniane platformy typu Moodle koncentrują się na zarządzaniu kursem z perspektywy prowadzącego, systemy fiszek takie jak Anki wymagają czasochłonnego ręcznego tworzenia materiałów, natomiast narzędzia oparte na modelach językowych generują streszczenia w oderwaniu od długofalowego śledzenia postępów w ramach przedmiotów i identyfikacji słabszych zagadnień.
 
-Niniejsza praca dyplomowa przedstawia projekt, implementację oraz ocenę eksperymentalną aplikacji internetowej **StudyFlow**, wspierającej zarządzanie indywidualnym procesem uczenia się studenta. System grupuje materiały dydaktyczne w odrębnych przestrzeniach roboczych przypisanych do przedmiotów, wyodrębnia treść z plików PDF oraz dokumentów tekstowych, a następnie uruchamia sześciostopniowy potok przetwarzania obejmujący walidację nagłówka pliku, ekstrakcję tekstu, podział na nakładające się fragmenty semantyczne, generowanie ustrukturyzowanych podsumowań i pytań quizowych za pośrednictwem Gemini API, walidację schematu JSON z automatyczną próbą naprawy oraz zapis w relacyjnej bazie danych. W przypadku braku konfiguracji zewnętrznego klucza API system automatycznie przełącza się na deterministyczny lokalny moduł ekstrakcyjny, zapewniając ciągłość działania. Projekt uwzględnia poszanowanie praw autorskich wykładowców: każdy wygenerowany materiał zawiera wyraźną atrybucję autora i źródła, pozostaje domyślnie prywatny oraz podlega natychmiastowemu kaskadowemu usunięciu na żądanie użytkownika.
+Niniejsza praca dyplomowa przedstawia projekt, implementację oraz ocenę eksperymentalną aplikacji internetowej **StudyFlow**, wspierającej zarządzanie indywidualnym procesem uczenia się studenta. System grupuje materiały dydaktyczne w odrębnych przestrzeniach roboczych przypisanych do przedmiotów, wyodrębnia treść z plików PDF oraz dokumentów tekstowych, a następnie uruchamia sześciostopniowy potok przetwarzania obejmujący walidację nagłówka pliku, ekstrakcję tekstu, podział na nakładające się fragmenty semantyczne, generowanie ustrukturyzowanych podsumowań, pytań quizowych, wieloetapowych planów nauki z uproszczonymi notatkami oraz kontekstowego asystenta AI z cytowaniem źródeł za pośrednictwem Gemini API, walidację schematu JSON z automatyczną próbą naprawy oraz zapis w 14-tabelowej relacyjnej bazie danych. W przypadku braku konfiguracji zewnętrznego klucza API system automatycznie przełącza się na deterministyczny lokalny moduł ekstrakcyjny, zapewniając ciągłość działania. Projekt uwzględnia poszanowanie praw autorskich wykładowców: każdy wygenerowany materiał zawiera wyraźną atrybucję autora i źródła, pozostaje domyślnie prywatny oraz podlega natychmiastowemu kaskadowemu usunięciu na żądanie użytkownika.
 
-Aplikacja rejestruje historię podejść do quizów, automatycznie wykrywa słabe tematy poniżej progu 70% poprawności, wyznacza poziom opanowania przedmiotu (`Beginner`, `Medium`, `Expert`) z uwzględnieniem powtarzalności wyników, umożliwia eksport danych studenta do formatu JSON oraz oferuje rozszerzenie nauki zespołowej w postaci wyzwań rówieśniczych i quizów w parach bez udostępniania prywatnych plików źródłowych. System został zrealizowany w technologiach React, TypeScript, Node.js, Express oraz PostgreSQL 16 i zweryfikowany zestawem 15 testów automatycznych oraz testów przeglądarkowych. Przeprowadzone eksperymenty potwierdziły liniową skalowalność dzielenia tekstu do 100 stron (2,61 ms), 100% skuteczność naprawy odzyskiwalnych błędów formatowania odpowiedzi AI w 200 próbach bez zapisu uszkodzonych danych, przepustowość API sięgającą 542,0 żądań na sekundę przy 50 współbieżnych użytkownikach oraz poprawną klasyfikację trajektorii uczenia się.
+Aplikacja rejestruje historię podejść do quizów, automatycznie wykrywa słabe tematy poniżej progu 70% poprawności, wyznacza poziom opanowania przedmiotu (`Beginner`, `Medium`, `Expert`) z uwzględnieniem powtarzalności wyników, umożliwia eksport danych studenta do formatu JSON, wdraża zabezpieczenia zgodne z OWASP (unieważnianie tokenów JWT po stronie serwera, ograniczanie prób logowania, rejestr zdarzeń bezpieczeństwa i nagłówki HTTP) oraz oferuje rozszerzenie nauki zespołowej w postaci wyzwań rówieśniczych i quizów w parach bez udostępniania prywatnych plików źródłowych. System został zrealizowany w technologiach React, TypeScript, Node.js, Express oraz PostgreSQL 16 i zweryfikowany zestawem 16 testów automatycznych oraz testów przeglądarkowych w środowisku chmurowym. Przeprowadzone eksperymenty potwierdziły liniową skalowalność dzielenia tekstu do 100 stron (2,61 ms), 100% skuteczność naprawy odzyskiwalnych błędów formatowania odpowiedzi AI w 200 próbach bez zapisu uszkodzonych danych, przepustowość API sięgającą 542,0 żądań na sekundę przy 50 współbieżnych użytkownikach oraz poprawną klasyfikację trajektorii uczenia się.
 
 **Słowa kluczowe:** system zarządzania nauką, aktywne przywoływanie, automatyczne streszczanie, generowanie quizów, duże modele językowe, PostgreSQL, React, TypeScript, REST API, analityka uczenia się.
 
@@ -151,7 +151,7 @@ The functional requirements were derived directly from the approved thesis scope
 
 | ID | Category | Functional Requirement Description |
 | :--- | :--- | :--- |
-| **FR-01** | Authentication | Users shall register with full name, unique lowercase email, and password (≥8 chars), sign in to receive a signed JWT, inspect their active profile, and sign out cleanly. |
+| **FR-01** | Authentication & Session Security | Users shall register with full name, unique lowercase email, and strong password (≥8 chars with uppercase, lowercase, and digit), sign in to receive a signed JWT carrying a unique `jti`, inspect their active profile, and sign out with immediate server-side token revocation. |
 | **FR-02** | Course Workspaces | Students shall create, view, update, and delete isolated course workspaces displaying course metadata, resource counts, weak topics, and calculated mastery tier. |
 | **FR-03** | Material Ingestion | Students shall upload PDF, TXT, or Markdown files (up to 15 MB) or paste personal study notes into a workspace, providing mandatory author and source attribution. |
 | **FR-04** | PDF Text Extraction | The backend shall verify `%PDF-` magic bytes, extract readable text, normalize whitespace, and record page count and word count while rejecting encrypted or image-only PDFs with clear error messages. |
@@ -164,9 +164,11 @@ The functional requirements were derived directly from the approved thesis scope
 | **FR-11** | Subject Mastery Levels | The system shall automatically compute a per-course mastery level (`Beginner`, `Medium`, `Expert`) from chronological quiz scores and performance consistency. |
 | **FR-12** | Student Data Export | Students shall download their complete personal learning workspace (courses, material metadata, summaries, quizzes, and attempt history) as a structured JSON file. |
 | **FR-13** | Social Learning Extension | Students shall generate opt-in invite codes from any quiz to run a Peer Challenge (leaderboard comparison) or Pair Quiz (two-student session) without sharing underlying teacher PDFs. |
-| **FR-14** | Privacy-Preserving Admin | Administrators shall view aggregate platform statistics and activate or suspend user accounts without read access to private student study materials. |
+| **FR-14** | Privacy-Preserving Admin & Audit | Administrators shall view aggregate platform statistics, inspect the Security Audit Log (authentication & account events), and activate or suspend user accounts without read access to private student study materials. |
+| **FR-15** | Step-by-Step Study Plan | Inside each subject workspace, the system shall decompose uploaded lecture materials into ordered, clickable study steps (`Beginner` → `Medium` → `Expert`) containing simplified key points, exam shortcuts, completion tracking, and one-click step practice quizzes. |
+| **FR-16** | Context-Grounded AI Side Tutor | Students shall open an interactive side AI tutor inside any subject or material view to ask follow-up questions grounded strictly in their uploaded notes, receiving formatted explanations with explicit source citations. |
 
-*Table 3.1: Functional requirements specification (FR-01 to FR-14).*
+*Table 3.1: Functional requirements specification (FR-01 to FR-16).*
 
 ### 3.3 Non-Functional Requirements
 
@@ -174,7 +176,7 @@ In alignment with the ISO/IEC 25010 software quality model [8] and OWASP web sec
 
 | Quality Attribute | Engineering Target & Concrete Implementation |
 | :--- | :--- |
-| **Security** | Passwords hashed with `bcryptjs` (cost factor 12); stateless Bearer JWT authentication (RFC 7519 [10]); HTTP security headers via `helmet`; rate limiting on `/api` routes; strict Zod validation on all inputs; `GEMINI_API_KEY` and `DATABASE_URL` restricted to backend environment variables; TLS/HTTPS enforced in cloud deployment. |
+| **Security** | Passwords hashed with `bcryptjs` (cost factor 12) + complexity policy (uppercase, lowercase, digit, ≥8 chars); Bearer JWT authentication (RFC 7519 [10]) with per-token `jti` claims and server-side revocation deny-list (`revoked_tokens`) on logout; dedicated brute-force rate limiter (`25 req / 15 min`) on `/api/auth/login` and `/api/auth/register` plus general API rate limiting; `security_audit_logs` recording authentication and account changes; hardened HTTP headers via `helmet` and Vercel (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`); strict CORS allowlisting; parameterized SQL + Zod input validation; `GEMINI_API_KEY` and `DATABASE_URL` restricted to backend environment variables; TLS/HTTPS enforced in cloud deployment. |
 | **Privacy** | Owner-scoped SQL predicates (`WHERE user_id = $1`) on every course, material, summary, quiz, and attempt endpoint; `privacy_scope = 'private'` check constraint; zero public document discovery; admin isolation from document text. |
 | **Performance** | Fast initial SPA load (~104 KB gzipped JS); PostgreSQL connection pooling (`pg.Pool`, max 20 connections); explicit B-Tree indexes on every foreign key and timeline query; asynchronous AI job tracking (`202 Accepted` + polling) preventing blocked UI threads. |
 | **Usability & Accessibility** | Responsive CSS Grid/Flexbox interface across desktop (1366px+) and mobile (390px) viewports; WCAG 2.2 [11] accessible labeling, visible `:focus-visible` outlines, native HTML `<dialog>` modals, accessible password unmask toggles, and container-queried responsive tables. |
@@ -194,15 +196,15 @@ All browser interactions communicate exclusively with the Express REST API over 
 
 ### 3.5 Relational Database Design
 
-PostgreSQL 16 was chosen for its mature relational integrity, native `JSONB` support for semi-structured educational objects (structured summary sections, multiple-choice option arrays, and per-question answer logs), and reliable Multi-Version Concurrency Control (MVCC) [13]. The schema consists of **nine normalized tables** (Figure 3.3), adhering to Third Normal Form (3NF) and PostgreSQL schema best practices:
+PostgreSQL 16 was chosen for its mature relational integrity, native `JSONB` support for semi-structured educational objects (structured summary sections, multiple-choice option arrays, study-plan key points, tutor citations, and per-question answer logs), and reliable Multi-Version Concurrency Control (MVCC) [13]. The schema consists of **fourteen normalized tables** (Figure 3.3)—spanning core academic entities (`users`, `courses`, `materials`, `summaries`, `quizzes`, `questions`, `attempts`), guided AI study features (`study_plan_steps`, `tutor_messages`, `ai_jobs`), social learning (`quiz_challenges`, `challenge_participants`), and OWASP security controls (`revoked_tokens`, `security_audit_logs`)—adhering to Third Normal Form (3NF) and PostgreSQL schema best practices:
 
-- **Primary Keys:** All primary entity keys use `BIGINT GENERATED ALWAYS AS IDENTITY` rather than 32-bit `INT` to prevent integer overflow and conform to modern SQL standards.
+- **Primary Keys:** All primary entity keys use `BIGINT GENERATED ALWAYS AS IDENTITY` rather than 32-bit `INT` to prevent integer overflow and conform to modern SQL standards (with `TEXT` UUID primary keys for `ai_jobs` and `revoked_tokens.jti`).
 - **Data Types:** Arbitrary `VARCHAR(n)` caps are replaced by `TEXT` combined with semantic `CHECK` constraints (such as `email = lower(email)` and role/status enumerations). All timestamps use `TIMESTAMPTZ` for timezone safety, and percentage scores use exact `NUMERIC(5,2)`.
-- **Explicit Foreign-Key Indexing:** Because PostgreSQL does not automatically create indexes on foreign-key columns, every foreign key (`courses.user_id`, `materials.user_id`, `materials.course_id`, `summaries.material_id`, `quizzes.course_id`, `questions.quiz_id`, `attempts.user_id`, `attempts.quiz_id`, `attempts.course_id`, etc.) has an explicit B-Tree index, plus composite indexes such as `(user_id, taken_at DESC)` to accelerate dashboard and cascading delete operations.
+- **Explicit Foreign-Key Indexing:** Because PostgreSQL does not automatically create indexes on foreign-key columns, every foreign key (`courses.user_id`, `materials.user_id`, `materials.course_id`, `summaries.material_id`, `quizzes.course_id`, `questions.quiz_id`, `attempts.user_id`, `attempts.quiz_id`, `attempts.course_id`, `study_plan_steps.course_id`, `tutor_messages.course_id`, `revoked_tokens.expires_at`, `security_audit_logs.created_at`, etc.) has an explicit B-Tree index, plus composite indexes such as `(user_id, taken_at DESC)` to accelerate dashboard and cascading delete operations.
 - **Cascading Ownership:** Every dependent table references its parent with `ON DELETE CASCADE`, ensuring that removing a material or course guarantees zero orphaned records.
 
 ![Figure 3.3: StudyFlow Relational Database Schema (PostgreSQL 16)](figures/fig_03_erd.png)
-*Figure 3.3: Entity-Relationship Diagram of StudyFlow's nine-table PostgreSQL 16 schema.*
+*Figure 3.3: Entity-Relationship Diagram of StudyFlow's fourteen-table PostgreSQL 16 schema.*
 
 ### 3.6 Resilient AI Processing Pipeline Design
 
@@ -241,28 +243,38 @@ Table 4.1 documents the implemented technology stack and the engineering rationa
 
 ### 4.2 Backend REST API and Security Controls
 
-The backend server (`server/src/`) is structured into clean modules: `config/env.ts` (Zod-validated environment configuration), `db/` (`pool.ts`, `schema.sql`, `migrate.ts`, `seed.ts`), `middleware/` (`auth.ts`, `upload.ts`, `errorHandler.ts`), `services/`, `routes/`, and `docs/openapi.ts`.
+The backend server (`server/src/`) is structured into clean modules: `config/env.ts` (Zod-validated environment configuration), `db/` (`pool.ts`, `schema.sql`, `migrate.ts`, `seed.ts`), `middleware/` (`auth.ts`, `upload.ts`, `errorHandler.ts`), `services/` (`pdfExtractor.ts`, `chunker.ts`, `aiProvider.ts`, `studyPlanService.ts`, `analyticsService.ts`, `auditService.ts`, `jobTracker.ts`), `routes/`, and `docs/openapi.ts`.
 
-On startup, the server executes idempotent SQL migrations automatically (`runMigrations()`), initializes the Express application with `helmet()`, CORS rules, JSON body limits (`2mb`), and API rate limiting (`600` requests per 15-minute window outside test mode). Every protected route passes through `requireAuth`, which validates the `Authorization: Bearer <token>` JWT signature and confirms against PostgreSQL that the user account remains active—allowing administrators to revoke access immediately even before token expiry.
+On startup, the server executes idempotent SQL migrations automatically (`runMigrations()`), initializes the Express application with hardened `helmet()` (including `Referrer-Policy: strict-origin-when-cross-origin`), strict CORS origin allowlisting, JSON body limits (`2mb`), and tiered rate limiting: a general API limiter (`600` requests per 15-minute window) alongside a dedicated brute-force authentication limiter (`25` requests per 15 minutes on `/api/auth/login` and `/api/auth/register`).
+
+To align with OWASP ASVS and Web Application Security best practices [9], StudyFlow implements four concrete defense-in-depth controls beyond standard password hashing (`bcryptjs`, cost 12):
+
+1. **Server-Side JWT Revocation (`jti` Deny-List):** Every issued JWT carries a unique UUID token identifier (`jti`). Signing out via `POST /api/auth/logout` persists `(jti, user_id, expires_at)` into `revoked_tokens` and purges expired entries. Every protected route passes through `requireAuth`, which verifies the HMAC signature, checks that `jti` is absent from `revoked_tokens`, and confirms in PostgreSQL that `users.is_active = TRUE`—guaranteeing immediate session termination on logout or account suspension.
+2. **Password Complexity Policy:** Registration enforces passwords of at least 8 characters containing uppercase, lowercase, and numeric characters via Zod validation before bcrypt hashing.
+3. **Security Audit Logging (`security_audit_logs`):** `auditService.ts` records timestamped security events (`REGISTER`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGOUT`, `MATERIAL_DELETED`, `ACCOUNT_STATUS_CHANGED`) together with outcome status and client IP address, surfaced in the Administrator console without ever logging passwords, tokens, or private document content.
+4. **Hardened Frontend & API HTTP Headers:** Both the Express API (`helmet`) and the Vercel static edge (`client/vercel.json`) emit `X-Frame-Options: DENY` (anti-clickjacking), `X-Content-Type-Options: nosniff` (anti-MIME-sniffing), `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
 
 Table 4.2 summarizes the primary REST API endpoints documented in the live OpenAPI 3.1 specification at `GET /api/docs`.
 
 | Method & Endpoint | Access | Responsibility |
 | :--- | :--- | :--- |
 | `GET /api/health` | Public | Returns API status, active AI engine, and PostgreSQL `SELECT 1` latency. |
-| `POST /api/auth/register`, `/login` | Public | Creates student account (bcrypt-12) or authenticates credentials; returns JWT. |
-| `GET /api/auth/me`, `POST /logout` | Student/Admin | Fetches current authenticated profile; acknowledges sign-out. |
-| `GET`, `POST /api/courses` | Student | Lists course workspaces with mastery tiers and weak topics; creates workspace. |
+| `POST /api/auth/register`, `/login` | Public | Rate-limited (25/15m); creates student account (bcrypt-12 + complexity policy) or authenticates; returns `jti`-tagged JWT and writes security audit event. |
+| `GET /api/auth/me`, `POST /logout` | Student/Admin | Fetches current authenticated profile; revokes active JWT `jti` server-side and logs `LOGOUT`. |
+| `GET`, `POST /api/courses` | Student | Lists subject workspaces with mastery tiers and weak topics; creates workspace. |
 | `GET`, `PATCH`, `DELETE /api/courses/:id` | Student | Inspects workspace materials/quizzes/topic accuracy; edits or cascades delete. |
+| `GET`, `POST /api/courses/:id/study-plan` | Student | Builds or retrieves step-by-step per-subject Study Plan (`Beginner` → `Medium` → `Expert`) with simplified notes and shortcuts. |
+| `PATCH .../study-plan/:stepId`, `POST .../:stepId/quiz` | Student | Updates step completion state or generates a targeted practice quiz focused strictly on that step. |
+| `GET`, `POST`, `DELETE /api/courses/:id/tutor` | Student | Context-grounded side AI tutor chat scoped to the subject's uploaded notes with explicit source citations. |
 | `POST /api/materials/upload` | Student | Accepts PDF/TXT/MD upload or pasted notes + attribution; extracts & saves text. |
-| `GET`, `DELETE /api/materials/:id` | Student | Returns extracted text, summaries, quizzes; deletes material and all derived items. |
+| `GET`, `DELETE /api/materials/:id` | Student | Returns extracted text, summaries, quizzes; cascades delete and logs `MATERIAL_DELETED`. |
 | `POST /api/ai/summaries`, `/quizzes` | Student | Runs 6-stage AI pipeline synchronously or asynchronously (`202 Accepted`). |
 | `GET /api/ai/jobs/:jobId` | Student | Polls asynchronous AI processing stage (`queued` → `chunking` → `generating` → `completed`). |
 | `GET`, `POST /api/quizzes`, `/:id` | Student | Lists quizzes, authors manual quizzes, retrieves quiz questions (without leaking answers). |
 | `POST /api/quizzes/:id/attempts` | Student | Grades submitted answers, computes weak topics, stores attempt, returns explanations. |
 | `GET /api/progress/overview`, `/export` | Student | Aggregates longitudinal trends, mastery levels, weak topics, and full JSON export. |
 | `GET`, `POST /api/challenges`, `/join`, `/:id/submit` | Student | Creates/joins opt-in peer challenges & pair quizzes via share code and records scores. |
-| `GET /api/admin/overview`, `PATCH /users/:id` | Admin | Displays aggregate counts and toggles user account status/role (zero access to private docs). |
+| `GET /api/admin/overview`, `PATCH /users/:id` | Admin | Displays aggregate counts, Security Audit Log, and toggles user account status/role (zero access to private docs). |
 
 *Table 4.2: Summary of implemented StudyFlow REST API endpoints.*
 
@@ -315,40 +327,48 @@ To implement the subject mastery progression proposed in the seminar roadmap (`B
 - **Medium:** $(k \ge 2 \land \bar{s}_{\text{recent}} \ge 65\%)$ or $(k = 1 \land \bar{s} \ge 75\%)$.
 - **Beginner:** All remaining cases (new courses or foundational scores below steady mastery).
 
+For the **Step-by-Step Study Plan and Context-Grounded Side AI Tutor**, `studyPlanService.ts` and `studyPlan.routes.ts` solve a core usability weakness of institutional LMS platforms like Moodle: dense lecture notes are overwhelming when presented as monolithic PDFs. Inside each subject workspace, StudyFlow decomposes uploaded materials into ordered, progressive learning steps (`Beginner` → `Medium` → `Expert`) stored in `study_plan_steps`. Each step initially renders as a clean title row to prevent cognitive overload; clicking a step expands its **Simple Guide & Key Points**—concise plain-language explanations, exam shortcuts, and differentiation cues—alongside one-click actions to launch a step-focused **Practice Quiz** or open the **Ask AI** side drawer (`StudyTutorDrawer.tsx`). Every follow-up question in `tutor_messages` is answered strictly from the student's uploaded course notes and displays explicit source citations (`materialTitle` and `authorName`).
+
 For the **Social Learning Extension**, `challenges.routes.ts` allows any student to convert one of their quizzes into a `Peer Challenge` (multi-student leaderboard comparison) or `Pair Quiz` (capped at two participants) identified by a short share code such as `SF-DB2026`. Crucially, `quiz_challenges` stores only a self-contained JSON snapshot of the quiz questions (`questions_snapshot`), ensuring that invited classmates can answer identical questions and compare results without ever gaining access to the creator's private lecture PDFs or course workspace.
 
-### 4.5 Frontend User Interface and Accessibility Engineering
+### 4.5 Frontend User Interface, Progressive Disclosure, and Accessibility Engineering
 
-The React 19 + TypeScript single-page application (`client/src/`) uses a custom, dependency-light CSS design system (`styles/index.css`) calibrated to high-contrast academic aesthetics: deep navy navigation (`#1B2A4A`), crisp slate-ice canvas (`#F3F7FC`), pure white cards (`#FFFFFF`), scholarly amber primary highlights (`#D96B27`), emerald mastery indicators (`#1E6B52`), and crimson weak-topic alerts (`#B42318`).
+The React 19 + TypeScript single-page application (`client/src/`) underwent an iterative user-centered redesign guided by progressive disclosure principles to eliminate visual clutter and cognitive overload. Rather than greeting students with dense promotional copy or multi-column metric walls, the interface adopts an AI-workspace layout modeled around calm, distraction-free study:
 
-Modern web platform standards were applied throughout the UI rather than relying on heavy third-party widget kits:
+- **Color Palette & Readability Typography:** A restrained, low-fatigue palette restricted exclusively to **Baby Blue** (`#CBE7F7` sidebar / `#96CCEB` soft primary actions), **Warm Cream** (`#FAF7F2` canvas), **Pure White** (`#FFFFFF` cards), **Soft Beige** (`#F2EBE0` subtle surfaces), and **Neutral Gray** (`#6C727D` / `#2C3138` text and borders), paired with the **`Inter`** sans-serif typeface set at a readable **`17px`** body base size (`16–18px` range).
+- **Minimal Entry & Direct Subject Sidebar (`AuthPage.tsx`, `Layout.tsx`):** The login view presents a single centered sign-in/registration card without extraneous marketing text. Once authenticated, the left Baby Blue sidebar provides immediate one-click actions (`+ New Subject`, `+ New Material`), global views (`All Subjects`, `Materials`), direct links to every subject workspace, and bottom utilities (`All Progress`, `Study Together`, `Admin`, `Sign Out`).
+- **Task-Focused Subject Workspace (`CourseWorkspacePage.tsx`):** Each subject opens into four cleanly ordered tabs—`Materials` → `Study Plan` → `Quizzes` → `Progress`—paired with a persistent top-right `Ask AI` button. Inside `Study Plan`, step cards stay compact (title-only) until clicked, revealing simplified notes, exam shortcuts, and step-level practice quizzes on demand.
+- **Native Top-Layer Modals (`ConfirmDialog.tsx`):** Destructive actions (deleting a subject workspace or cascading deletion of a study material) use the native HTML `<dialog>` element invoked via `showModal()`, with `aria-labelledby`, `overscroll-behavior: contain` on both `dialog:modal` and `dialog::backdrop`, `autoFocus` on the safe Cancel button, and explicit `dialog.returnValue` cleanup.
+- **Accessible Forms & Responsive Tables:** Every input pairs an explicit `<label htmlFor>`, proper `autocomplete` attributes (`username`, `current-password`, `new-password`), a keyboard-accessible password unmask button with `aria-pressed`, non-intrusive `:user-invalid` styling, and `46px+` minimum tap targets. Tabular views (`ProgressPage.tsx`, `AdminPage.tsx`) wrap semantic `<table>` elements in a keyboard-scrollable `role="region"` with `container-type: inline-size` and card-stacking under `@container (width < 640px)`.
 
-- **Native Top-Layer Modals (`ConfirmDialog.tsx`):** Destructive actions (deleting a course workspace or cascading deletion of a study material) use the native HTML `<dialog>` element invoked via `showModal()`, with `aria-labelledby`, `overscroll-behavior: contain` on both `dialog:modal` and `dialog::backdrop`, `autoFocus` on the safe Cancel button, and explicit `dialog.returnValue` cleanup.
-- **Accessible Forms (`AuthPage.tsx`, `CourseWorkspacePage.tsx`, `QuizBuilderPage.tsx`):** Every input pairs an explicit `<label htmlFor>`, proper `autocomplete` attributes (`username`, `current-password`, `new-password`), a keyboard-accessible password unmask button with `aria-pressed`, non-intrusive `:user-invalid` styling, and `46px+` minimum tap targets.
-- **Container-Queried Responsive Tables (`ProgressPage.tsx`, `AdminPage.tsx`):** Tabular datasets wrap semantic `<table>` elements in a keyboard-scrollable `role="region"` with `container-type: inline-size`, sticky headers on desktop, and automatic card-stacking under `@container (width < 640px)`.
+Figures 4.1 through 4.9 showcase high-DPI screenshots captured directly from the live cloud deployment (`https://studyflow-thesis.vercel.app`) via headless Chromium.
 
-Figures 4.1 through 4.7 showcase screenshots captured directly from the live running StudyFlow application via headless Chromium.
+![Figure 4.1: StudyFlow Minimal Sign-In Screen](figures/ui_01_login.png)
+*Figure 4.1: Minimal centered authentication screen in the Baby Blue, Cream, and Gray visual theme with accessible password visibility toggle and demo account helpers.*
 
-![Figure 4.1: StudyFlow Sign-In and Platform Overview Screen](figures/ui_01_login.png)
-*Figure 4.1: Authentication screen featuring platform overview, accessible form controls, password visibility toggle, and demo account quick-fill helpers.*
+![Figure 4.2: My Subjects Home and AI-Workspace Sidebar](figures/ui_02_dashboard.png)
+*Figure 4.2: Clean My Subjects home grid and Baby Blue left sidebar offering one-click subject creation, material upload, and direct workspace navigation.*
 
-![Figure 4.2: Student Dashboard with Course Workspaces, Weak Topics, and Mastery Badges](figures/ui_02_dashboard.png)
-*Figure 4.2: Student dashboard displaying global KPIs, flagged weak topics (<70% accuracy), and course workspace cards with Beginner, Medium, and Expert mastery indicators.*
+![Figure 4.3: Per-Subject Step-by-Step Study Plan with Expanded Simple Guide](figures/ui_03_course_workspace.png)
+*Figure 4.3: Subject workspace ordered as Materials → Study Plan → Quizzes → Progress, showing a clicked Study Plan step expanded to reveal Simple Guide & Key Points, Practice Quiz, and Ask AI Follow-Up.*
 
-![Figure 4.3: Material Detail View with Teacher Attribution Badge and Structured AI Summary](figures/ui_04_material_ai_summary.png)
-*Figure 4.3: Study material view displaying original lecturer attribution, private-copy indicator, async AI generation controls, and a rendered structured summary.*
+![Figure 4.4: Context-Grounded Ask AI Side Tutor with Source Citations](figures/ui_11_ask_ai_tutor.png)
+*Figure 4.4: Interactive Ask AI side drawer answering a student's follow-up question directly from uploaded Operating Systems notes with explicit lecturer source attribution.*
 
-![Figure 4.4: Interactive Quiz Results with Per-Question Explanations and Topic Breakdown](figures/ui_06_quiz_results.png)
-*Figure 4.4: Post-submission quiz feedback presenting percentage score, topic accuracy bars, flagged weak areas, and detailed explanations.*
+![Figure 4.5: Clean Three-Tab Material View with Lecturer Attribution and AI Summary](figures/ui_04_material_ai_summary.png)
+*Figure 4.5: Study material detail view organized into Summary, Quizzes, and Original Text tabs with lecturer attribution badge and Ask AI integration.*
 
-![Figure 4.5: Progress and Weak-Topic Analytics Dashboard](figures/ui_07_progress_analytics.png)
-*Figure 4.5: Longitudinal analytics view featuring SVG score progression chart, topic-level accuracy breakdown, subject mastery cards, and JSON data export.*
+![Figure 4.6: Interactive Quiz Results with Per-Question Explanations and Topic Breakdown](figures/ui_06_quiz_results.png)
+*Figure 4.6: Post-submission quiz feedback presenting percentage score, topic accuracy bars, flagged weak areas, and detailed explanations.*
 
-![Figure 4.6: Peer Challenges and Pair Quizzes Social Learning View](figures/ui_08_peer_challenges.png)
-*Figure 4.6: Social learning interface enabling students to generate or join opt-in quiz invite codes and compare leaderboard performance.*
+![Figure 4.7: All Progress and Weak-Topic Analytics Dashboard](figures/ui_07_progress_analytics.png)
+*Figure 4.7: Longitudinal analytics view featuring SVG score progression chart, topic-level accuracy breakdown, subject mastery cards, and JSON data export.*
 
-![Figure 4.7: Privacy-Preserving System Administration Console](figures/ui_09_admin_panel.png)
-*Figure 4.7: Administrator console displaying aggregate platform counts and account activation controls while keeping private student materials inaccessible.*
+![Figure 4.8: Study Together Peer Challenges and Pair Quizzes View](figures/ui_08_peer_challenges.png)
+*Figure 4.8: Social learning interface enabling students to generate or join opt-in quiz invite codes and compare leaderboard performance without exposing private PDFs.*
+
+![Figure 4.9: Privacy-Preserving System Administration Console with Security Audit Log](figures/ui_09_admin_panel.png)
+*Figure 4.9: Administrator console displaying aggregate platform counts, user account controls, and the live OWASP Security Audit Log while keeping private student materials inaccessible.*
 
 ---
 
@@ -359,7 +379,7 @@ Figures 4.1 through 4.7 showcase screenshots captured directly from the live run
 Software correctness was verified across three complementary testing tiers before conducting performance experiments:
 
 1. **Unit Tests (`server/tests/chunker.test.ts`, `analytics.test.ts`, `aiPipeline.test.ts` — 10 tests):** Verify blank-input guards, overlapping semantic chunk boundaries, mastery tier classification across `Beginner`/`Medium`/`Expert`, weak-topic identification below 70%, markdown-fenced JSON extraction, single-retry schema repair, and local NLP fallback generation.
-2. **PostgreSQL 16 Integration Tests (`server/tests/api.integration.test.ts` — 5 tests):** Execute full HTTP request cycles via Supertest against the live Express application and PostgreSQL 16 database, validating health checks, dual-student JWT registration, course workspace creation, material upload with attribution, **cross-user privacy isolation** (verifying that Student B receives `404 Not Found` when requesting Student A's material), AI summary & quiz generation, quiz attempt scoring, peer challenge creation/joining, JSON export, and **cascading deletion** (confirming linked quizzes disappear immediately when their parent material is deleted). All **15/15 Vitest tests pass in 3.90 seconds**.
+2. **PostgreSQL 16 Integration Tests (`server/tests/api.integration.test.ts` — 6 tests):** Execute full HTTP request cycles via Supertest against the live Express application and PostgreSQL 16 database, validating health checks, dual-student JWT registration with password complexity enforcement, course workspace creation, material upload with attribution, **cross-user privacy isolation** (verifying that Student B receives `404 Not Found` when requesting Student A's material), AI summary & quiz generation, step-by-step study plan & context-grounded side AI tutor replies, quiz attempt scoring, peer challenge creation/joining, JSON export, **cascading deletion** (confirming linked quizzes disappear immediately when their parent material is deleted), and **server-side JWT revocation on logout** (confirming a signed-out token is rejected with `401 Unauthorized`). All **16/16 Vitest tests** execute cleanly alongside live cloud Playwright verification (**0 console errors, 0 failed API calls**).
 3. **End-to-End Headless Browser Checks (`evaluation/verify_and_capture_ui.py`):** Navigates through all ten desktop and mobile views in live Chromium (`1366×860` desktop and `390×844` mobile), verifying interactive login, workspace navigation, native `<dialog>` confirmation cancel flow, quiz submission, analytics rendering, peer challenges, and admin sign-in. The full browser suite completed with **0 console errors, 0 uncaught page errors, and 0 failed API requests**.
 
 ### 5.2 Experimental Methodology and Testbed Environment
@@ -480,7 +500,7 @@ This diploma thesis addressed the practical problem faced by university students
 
 All core and extended engineering objectives defined in the approved thesis proposal and seminar progress roadmap were achieved in full:
 
-- **Unified Course Workspaces & Relational Integrity:** A normalized nine-table PostgreSQL 16 schema with explicit foreign-key indexes and `ON DELETE CASCADE` organizes courses, attributed materials, summaries, quizzes, and attempt histories cleanly.
+- **Unified Subject Workspaces, Guided Study Plans & Relational Integrity:** A normalized fourteen-table PostgreSQL 16 schema with explicit foreign-key indexes and `ON DELETE CASCADE` organizes subjects, attributed materials, summaries, clickable step-by-step study plans, cited Ask AI tutor conversations, quizzes, attempt histories, and OWASP security audit tables cleanly.
 - **Resilient AI-Assisted Study Pipeline:** A six-stage ingestion and generation pipeline extracts text from PDF/TXT/MD documents, chunks long readings along sentence boundaries, integrates Google's `@google/genai` Interactions API (`gemini-4-hydrogen`) with Zod schema validation and automatic repair retry, tracks asynchronous jobs cleanly, and falls back deterministically when offline.
 - **Responsible Use & Data Ownership:** Original lecturer attribution appears on every summary and quiz, student documents stay strictly private by default (even from administrators), materials and all generated outputs can be erased atomically at any moment, and students can export their entire learning history as open JSON.
 - **Longitudinal Analytics & Social Learning:** Automated topic-level accuracy tracking surfaces weak areas (<70%), variance-aware mastery tiers (`Beginner`, `Medium`, `Expert`) chart genuine progress, and opt-in peer challenges and pair quizzes add collaborative motivation without compromising material privacy.
@@ -571,15 +591,17 @@ All core and extended engineering objectives defined in the approved thesis prop
 
 - **Figure 3.1:** UML use-case diagram showing Student and Administrator interactions and the privacy boundary.
 - **Figure 3.2:** Layered system architecture and cloud deployment topology.
-- **Figure 3.3:** Entity-Relationship Diagram of StudyFlow's nine-table PostgreSQL 16 schema.
+- **Figure 3.3:** Entity-Relationship Diagram of StudyFlow's fourteen-table PostgreSQL 16 schema.
 - **Figure 3.4:** Six-stage AI document processing pipeline with schema validation, repair retry, and local fallback.
-- **Figure 4.1:** Authentication screen featuring platform overview, accessible form controls, password visibility toggle, and demo account quick-fill helpers.
-- **Figure 4.2:** Student dashboard displaying global KPIs, flagged weak topics (<70% accuracy), and course workspace cards with Beginner, Medium, and Expert mastery indicators.
-- **Figure 4.3:** Study material view displaying original lecturer attribution, private-copy indicator, async AI generation controls, and a rendered structured summary.
-- **Figure 4.4:** Post-submission quiz feedback presenting percentage score, topic accuracy bars, flagged weak areas, and detailed explanations.
-- **Figure 4.5:** Longitudinal analytics view featuring SVG score progression chart, topic-level accuracy breakdown, subject mastery cards, and JSON data export.
-- **Figure 4.6:** Social learning interface enabling students to generate or join opt-in quiz invite codes and compare leaderboard performance.
-- **Figure 4.7:** Administrator console displaying aggregate platform counts and account activation controls while keeping private student materials inaccessible.
+- **Figure 4.1:** Minimal centered authentication screen in the Baby Blue, Cream, and Gray visual theme with accessible password visibility toggle and demo account helpers.
+- **Figure 4.2:** Clean My Subjects home grid and Baby Blue left sidebar offering one-click subject creation, material upload, and direct workspace navigation.
+- **Figure 4.3:** Subject workspace ordered as Materials → Study Plan → Quizzes → Progress, showing a clicked Study Plan step expanded to reveal Simple Guide & Key Points, Practice Quiz, and Ask AI Follow-Up.
+- **Figure 4.4:** Interactive Ask AI side drawer answering a student's follow-up question directly from uploaded Operating Systems notes with explicit lecturer source attribution.
+- **Figure 4.5:** Study material detail view organized into Summary, Quizzes, and Original Text tabs with lecturer attribution badge and Ask AI integration.
+- **Figure 4.6:** Post-submission quiz feedback presenting percentage score, topic accuracy bars, flagged weak areas, and detailed explanations.
+- **Figure 4.7:** Longitudinal analytics view featuring SVG score progression chart, topic-level accuracy breakdown, subject mastery cards, and JSON data export.
+- **Figure 4.8:** Social learning interface enabling students to generate or join opt-in quiz invite codes and compare leaderboard performance without exposing private PDFs.
+- **Figure 4.9:** Administrator console displaying aggregate platform counts, user account controls, and the live OWASP Security Audit Log while keeping private student materials inaccessible.
 - **Figure 5.1:** Processing latency and semantic chunk utilization as document length increases from 1 to 100 pages.
 - **Figure 5.2:** Distribution of first-pass parsing, single-retry recovery, and safe rejection across 200 fault-injected AI trials.
 - **Figure 5.3:** Measured p50, p95, and p99 response latencies alongside sustained throughput from 1 to 50 concurrent virtual students.
@@ -591,7 +613,7 @@ All core and extended engineering objectives defined in the approved thesis prop
 
 - **Table 2.1:** Comparative analysis of existing educational and personal study tools.
 - **Table 2.2:** Teachers' rights and responsible-use controls embedded into StudyFlow's design.
-- **Table 3.1:** Functional requirements specification (FR-01 to FR-14).
+- **Table 3.1:** Functional requirements specification (FR-01 to FR-16).
 - **Table 3.2:** Non-functional requirements and architectural controls.
 - **Table 4.1:** Implemented technology stack and engineering justification.
 - **Table 4.2:** Summary of implemented StudyFlow REST API endpoints.
@@ -614,7 +636,7 @@ StudyFlow runs locally on Windows, macOS, or Linux using Node.js 20+ (verified o
 2. **Configure Backend Environment:** Copy `server/.env.example` to `server/.env`. Table A.1 summarizes all supported environment variables.
 3. **Install Dependencies, Migrate, and Seed:** Inside `server/`, execute `npm install`, `npm run migrate`, and `npm run seed`. Start the REST API with `npm run dev` (listens on `http://localhost:4000`).
 4. **Start Frontend Client:** Inside `client/`, execute `npm install` and `npm run dev` (listens on `http://localhost:5173` and proxies `/api` to port `4000`).
-5. **Run Automated Tests and Benchmarks:** Execute `npm test` inside `server/` to run all 15 Vitest unit and PostgreSQL integration tests, or `npx tsx ../evaluation/run_experiments.ts` to reproduce all Chapter 5 benchmarks.
+5. **Run Automated Tests and Benchmarks:** Execute `npm test` inside `server/` to run all 16 Vitest unit and PostgreSQL integration tests, or `npx tsx ../evaluation/run_experiments.ts` to reproduce all Chapter 5 benchmarks.
 
 | Variable | Required | Default / Example | Purpose |
 | :--- | :---: | :--- | :--- |
@@ -631,10 +653,16 @@ StudyFlow runs locally on Windows, macOS, or Linux using Node.js 20+ (verified o
 
 ### A.2 Cloud Deployment (Vercel and Render)
 
-To publish StudyFlow to a live public URL at zero hosting cost:
+StudyFlow is deployed live on zero-cost cloud infrastructure and accessible for examination and demonstration:
 
-- **Backend + PostgreSQL (Render):** Connect the GitHub repository to Render using the included `render.yaml` Blueprint. Render provisions a free PostgreSQL database, injects `DATABASE_URL` and a generated `JWT_SECRET`, builds the TypeScript API (`npm install && npm run build`), runs idempotent schema migrations, and exposes `/api/health`. Add `GEMINI_API_KEY` and `CORS_ORIGIN` (the Vercel domain) in Render's environment settings.
-- **Frontend SPA (Vercel):** Import the `client/` directory into Vercel, configure `VITE_API_URL=https://<your-render-service>.onrender.com/api`, and deploy. The included `client/vercel.json` rewrite rule ensures client-side React Router paths resolve cleanly on page reload.
+- **Live Web Application (Vercel):** `https://studyflow-thesis.vercel.app`
+- **Live REST API & Health Check (Render):** `https://studyflow-api-kzmg.onrender.com/api/health` (OpenAPI 3.1 spec at `/api/docs`)
+- **Public Source Repository (GitHub):** `https://github.com/PaskalinaMashimba/studyflow-thesis`
+
+To reproduce the cloud deployment from scratch:
+
+- **Backend + PostgreSQL (Render):** Connect the GitHub repository to Render using the included `render.yaml` Blueprint. Render provisions a free PostgreSQL 16 database (`plan: free`), injects `DATABASE_URL` and a generated `JWT_SECRET`, builds the TypeScript API (`npm install --include=dev && npm run build`), runs idempotent schema migrations and demo seeding (`npm run migrate && npm run seed && npm start`), and exposes `/api/health`. Optionally configure `GEMINI_API_KEY` and restrict `CORS_ORIGIN` to the Vercel frontend URL in Render's environment settings.
+- **Frontend SPA (Vercel):** Import the `client/` directory into Vercel, configure `VITE_API_URL=https://<your-render-service>.onrender.com/api`, and deploy. The included `client/vercel.json` configuration supplies both SPA route rewrites and OWASP HTTP security headers (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`).
 
 ---
 

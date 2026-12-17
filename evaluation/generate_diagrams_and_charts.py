@@ -60,29 +60,31 @@ def fig1_use_case():
 
     # Student use cases
     student_ucs = [
-        (4.3, 4.65, "Register, Log In & Log Out"),
-        (4.3, 3.95, "Manage Course Workspaces"),
-        (4.3, 3.25, "Upload Materials & Attribution"),
-        (4.3, 2.55, "Generate AI Summary & Quiz"),
-        (4.3, 1.85, "Take Quiz & Track Weak Topics"),
-        (4.3, 1.15, "Join Peer Challenge / Pair Quiz"),
+        (4.3, 4.78, "Register, Log In & Revoke Session"),
+        (4.3, 4.16, "Manage Subject Workspaces"),
+        (4.3, 3.54, "Upload Materials & Attribution"),
+        (4.3, 2.92, "Follow Study Plan & Ask AI Tutor"),
+        (4.3, 2.30, "Generate AI Summary & Quiz"),
+        (4.3, 1.68, "Take Quiz & Track Weak Topics"),
+        (4.3, 1.06, "Join Peer Challenge / Pair Quiz"),
     ]
     for cx, cy, label in student_ucs:
-        ell = patches.Ellipse((cx, cy), 3.4, 0.52, facecolor="white", edgecolor=NAVY, linewidth=1.4)
+        ell = patches.Ellipse((cx, cy), 3.45, 0.46, facecolor="white", edgecolor=NAVY, linewidth=1.35)
         ax.add_patch(ell)
-        ax.text(cx, cy, label, ha="center", va="center", fontsize=8.8, fontweight="medium", color=NAVY)
-        ax.plot([1.85, cx - 1.7], [2.98, cy], color=NAVY, linewidth=1.15)
+        ax.text(cx, cy, label, ha="center", va="center", fontsize=8.4, fontweight="medium", color=NAVY)
+        ax.plot([1.85, cx - 1.72], [2.98, cy], color=NAVY, linewidth=1.1)
 
     # Admin use cases
     admin_ucs = [
-        (7.45, 3.4, "Manage Users\n(Activate / Suspend)"),
-        (7.45, 2.3, "View Aggregate\nSystem Statistics"),
+        (7.45, 3.85, "Manage Users\n(Activate / Suspend)"),
+        (7.45, 2.85, "View Aggregate\nSystem Statistics"),
+        (7.45, 1.85, "Inspect Security\nAudit Logs"),
     ]
     for cx, cy, label in admin_ucs:
-        ell = patches.Ellipse((cx, cy), 2.1, 0.72, facecolor="#FDF6F0", edgecolor=AMBER, linewidth=1.4)
+        ell = patches.Ellipse((cx, cy), 2.15, 0.68, facecolor="#FDF6F0", edgecolor=AMBER, linewidth=1.35)
         ax.add_patch(ell)
-        ax.text(cx, cy, label, ha="center", va="center", fontsize=8.4, fontweight="medium", color=NAVY)
-        ax.plot([9.15, cx + 1.05], [2.98, cy], color=AMBER, linewidth=1.2)
+        ax.text(cx, cy, label, ha="center", va="center", fontsize=8.2, fontweight="medium", color=NAVY)
+        ax.plot([9.15, cx + 1.07], [2.98, cy], color=AMBER, linewidth=1.15)
 
     ax.text(5.5, 0.18, "Privacy Constraint: Administrators cannot read private student materials, extracted text, or generated summaries.", ha="center", va="center", fontsize=8.2, style="italic", color=SLATE)
 
@@ -101,13 +103,13 @@ def fig2_architecture():
     ax.text(5.75, 5.25, "StudyFlow Layered System & Cloud Deployment Architecture", ha="center", va="center", fontsize=13.5, fontweight="bold", color=NAVY)
 
     # Client Tier
-    box(ax, 0.4, 2.55, 2.35, 1.55, "Client SPA (Vercel)", "React 19 + TypeScript\nResponsive UI, Native <dialog>\nSVG Analytics Charts", fc=NAVY, ec=NAVY, tc="white", title_size=10, sub_size=7.9)
+    box(ax, 0.4, 2.55, 2.35, 1.55, "Client SPA (Vercel)", "React 19 + TypeScript\nStudy Plan + Ask AI Drawer\nCSP / Security Headers", fc=NAVY, ec=NAVY, tc="white", title_size=10, sub_size=7.9)
 
     # API Server Tier
-    box(ax, 3.85, 2.15, 3.15, 2.35, "REST API Server (Render)", "Node.js + Express + TypeScript\nJWT Auth + bcrypt + Helmet\nRate Limiting + OpenAPI 3.1\nAsync AI Job Tracker", fc=AMBER, ec=AMBER, tc="white", title_size=10.5, sub_size=8.0)
+    box(ax, 3.85, 2.15, 3.15, 2.35, "REST API Server (Render)", "Node.js + Express + TypeScript\nJWT + jti Revocation + bcrypt\nAuth Rate Limit + Audit Logs\nHelmet + OpenAPI 3.1 + Jobs", fc=AMBER, ec=AMBER, tc="white", title_size=10.5, sub_size=7.8)
 
     # External / Data Services
-    box(ax, 8.2, 3.75, 2.9, 1.05, "PostgreSQL 16 Database", "9 Normalized Tables · FK Indexes\nJSONB Analytics · ON DELETE CASCADE", fc="white", ec=NAVY, tc=NAVY, title_size=9.5, sub_size=7.6)
+    box(ax, 8.2, 3.75, 2.9, 1.05, "PostgreSQL 16 Database", "14 Normalized Tables · FK Indexes\nJSONB Analytics · ON DELETE CASCADE", fc="white", ec=NAVY, tc=NAVY, title_size=9.5, sub_size=7.6)
     box(ax, 8.2, 2.35, 2.9, 1.05, "PDF & Text Pipeline", "Multer 2.x · %PDF Magic-Byte Check\npdf-parse · Sentence-Aware Chunker", fc="white", ec=EMERALD, tc=EMERALD, title_size=9.5, sub_size=7.6)
     box(ax, 8.2, 0.95, 2.9, 1.05, "AI Service Layer", "Gemini API (@google/genai, v1)\nZod JSON Validation + 1 Retry\nLocal Academic NLP Fallback", fc="white", ec=AMBER, tc=NAVY, title_size=9.5, sub_size=7.6)
 
@@ -131,118 +133,172 @@ def fig2_architecture():
 
 
 def fig3_erd():
-    fig, ax = plt.subplots(figsize=(12, 7.4), dpi=300)
-    ax.set_xlim(0, 12)
-    ax.set_ylim(0, 7.4)
+    fig, ax = plt.subplots(figsize=(13.2, 8.4), dpi=300)
+    ax.set_xlim(0, 13.2)
+    ax.set_ylim(0, 8.4)
     ax.axis("off")
     fig.patch.set_facecolor("white")
 
-    ax.text(6.0, 7.1, "StudyFlow Relational Database Schema (PostgreSQL 16 — 9 Tables)", ha="center", va="center", fontsize=13.5, fontweight="bold", color=NAVY)
+    ax.text(6.6, 8.08, "StudyFlow Relational Database Schema (PostgreSQL 16 — 14 Normalized Tables)", ha="center", va="center", fontsize=13.5, fontweight="bold", color=NAVY)
 
     def table_box(x, y, w, h, name, fields, header_fc=NAVY):
-        outer = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.01,rounding_size=0.08", facecolor="white", edgecolor=NAVY, linewidth=1.3)
+        outer = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.01,rounding_size=0.08", facecolor="white", edgecolor=NAVY, linewidth=1.2, zorder=3)
         ax.add_patch(outer)
-        hdr = FancyBboxPatch((x, y + h - 0.38), w, 0.38, boxstyle="round,pad=0.01,rounding_size=0.08", facecolor=header_fc, edgecolor=header_fc, linewidth=1)
+        hdr = FancyBboxPatch((x, y + h - 0.34), w, 0.34, boxstyle="round,pad=0.01,rounding_size=0.08", facecolor=header_fc, edgecolor=header_fc, linewidth=1, zorder=4)
         ax.add_patch(hdr)
-        ax.text(x + w / 2, y + h - 0.19, name, ha="center", va="center", fontsize=9.0, fontweight="bold", color="white")
-        ax.text(x + 0.12, y + h - 0.50, "\n".join(fields), ha="left", va="top", fontsize=7.3, family="DejaVu Sans Mono", color=NAVY, linespacing=1.32)
+        ax.text(x + w / 2, y + h - 0.17, name, ha="center", va="center", fontsize=8.3, fontweight="bold", color="white", zorder=5)
+        ax.text(x + 0.10, y + h - 0.44, "\n".join(fields), ha="left", va="top", fontsize=6.7, family="DejaVu Sans Mono", color=NAVY, linespacing=1.30, zorder=5)
 
-    # Row 1
-    table_box(0.3, 4.75, 2.6, 1.9, "users", [
+    # Row 1: Core Academic Domain (4 tables)
+    table_box(0.25, 5.85, 2.85, 1.85, "users", [
         "PK id (bigint)",
         "   full_name (text)",
         "UQ email (text)",
-        "   password_hash",
+        "   password_hash (bcrypt)",
         "   role (student|admin)",
-        "   is_active (bool)",
-    ])
-    table_box(3.55, 4.75, 2.7, 1.9, "courses", [
+        "   is_active (boolean)",
+    ], header_fc=NAVY)
+    table_box(3.55, 5.85, 2.85, 1.85, "courses", [
         "PK id (bigint)",
         "FK user_id -> users",
         "   name, code",
         "   semester, color",
         "   description (text)",
         "   created_at (tz)",
-    ])
-    table_box(6.9, 4.75, 2.7, 1.9, "materials", [
+    ], header_fc=NAVY)
+    table_box(6.85, 5.85, 2.95, 1.85, "materials", [
         "PK id (bigint)",
         "FK user_id, course_id",
         "   title, author_name",
         "   source_reference",
         "   extracted_text",
         "   privacy_scope='private'",
-    ])
-    table_box(9.95, 4.75, 1.85, 1.9, "summaries", [
-        "PK id",
-        "FK material_id",
-        "FK user_id",
-        "   overview",
-        "   key_concepts",
+    ], header_fc=NAVY)
+    table_box(10.20, 5.85, 2.75, 1.85, "summaries", [
+        "PK id (bigint)",
+        "FK material_id, user_id",
+        "   overview (text)",
+        "   key_concepts (jsonb)",
         "   sections (jsonb)",
+        "   provider, model",
     ], header_fc=AMBER)
 
-    # Row 2
-    table_box(0.3, 2.25, 2.6, 1.9, "attempts", [
+    # Row 2: Assessment, Analytics & Guided Study (5 tables)
+    table_box(0.25, 3.25, 2.35, 1.95, "attempts", [
         "PK id (bigint)",
         "FK user_id, quiz_id",
         "FK course_id",
-        "   score_percent (num)",
+        "   score_percent",
         "   answers_detail (jsonb)",
         "   weak_topics (jsonb)",
     ], header_fc=EMERALD)
-    table_box(3.55, 2.25, 2.7, 1.9, "quizzes", [
+    table_box(2.85, 3.25, 2.35, 1.95, "quizzes", [
         "PK id (bigint)",
         "FK user_id, course_id",
         "FK material_id (null)",
         "   title, difficulty",
         "   source (manual|ai)",
         "   provider (text)",
-    ])
-    table_box(6.9, 2.25, 2.7, 1.9, "questions", [
+    ], header_fc=NAVY)
+    table_box(5.45, 3.25, 2.35, 1.95, "questions", [
         "PK id (bigint)",
         "FK quiz_id -> quizzes",
         "   question_order",
-        "   topic (text)",
-        "   prompt, options (jsonb)",
+        "   topic, prompt",
+        "   options (jsonb)",
         "   correct_index, expl.",
-    ])
-    table_box(9.95, 2.25, 1.85, 1.9, "ai_jobs", [
+    ], header_fc=NAVY)
+    table_box(8.05, 3.25, 2.40, 1.95, "study_plan_steps", [
+        "PK id (bigint)",
+        "FK user_id, course_id",
+        "   step_order, title",
+        "   objective, level",
+        "   key_points (jsonb)",
+        "   status, best_score",
+    ], header_fc=AMBER)
+    table_box(10.70, 3.25, 2.25, 1.95, "tutor_messages", [
+        "PK id (bigint)",
+        "FK user_id, course_id",
+        "FK step_id (null)",
+        "   role (user|ai)",
+        "   content (text)",
+        "   citations (jsonb)",
+    ], header_fc=AMBER)
+
+    # Row 3: Security Hardening, Async Jobs & Social Learning (5 tables)
+    table_box(0.25, 0.75, 2.35, 1.75, "revoked_tokens", [
+        "PK jti (text)",
+        "FK user_id -> users",
+        "   expires_at (tz)",
+        "   revoked_at (tz)",
+        "   (server JWT deny-list)",
+    ], header_fc=CRIMSON)
+    table_box(2.85, 0.75, 2.50, 1.75, "security_audit_logs", [
+        "PK id (bigint)",
+        "FK user_id (nullable)",
+        "   event_type, outcome",
+        "   ip_address, detail",
+        "   created_at (tz)",
+    ], header_fc=CRIMSON)
+    table_box(5.60, 0.75, 2.20, 1.75, "ai_jobs", [
         "PK id (text)",
-        "FK user_id",
-        "FK material_id",
-        "   job_type",
-        "   status, pct",
-        "   retry_count",
+        "FK user_id, material_id",
+        "   job_type, status",
+        "   progress_pct",
+        "   retry_count, result",
     ], header_fc=SLATE)
-
-    # Row 3 (Social Learning Extension)
-    table_box(3.55, 0.35, 3.0, 1.45, "quiz_challenges", [
+    table_box(8.05, 0.75, 2.40, 1.75, "quiz_challenges", [
         "PK id · UQ share_code",
-        "FK creator_user_id, quiz_id",
+        "FK creator_id, quiz_id",
         "   mode (challenge|pair)",
-        "   questions_snapshot (jsonb)",
-    ], header_fc=AMBER)
-    table_box(7.25, 0.35, 3.1, 1.45, "challenge_participants", [
-        "PK id · UQ(challenge_id,user_id)",
+        "   questions_snapshot",
+        "   created_at (tz)",
+    ], header_fc=EMERALD)
+    table_box(10.70, 0.75, 2.25, 1.75, "challenge_participants", [
+        "PK id · UQ(ch,user)",
         "FK challenge_id, user_id",
-        "   score_percent, duration_sec",
-        "   completed_at (timestamptz)",
-    ], header_fc=AMBER)
+        "   score_percent",
+        "   duration_sec",
+        "   completed_at (tz)",
+    ], header_fc=EMERALD)
 
-    # Relationship lines
-    arrow(ax, 2.9, 5.7, 3.55, 5.7, color=NAVY)
-    arrow(ax, 6.25, 5.7, 6.9, 5.7, color=NAVY)
-    arrow(ax, 9.6, 5.7, 9.95, 5.7, color=AMBER)
-    arrow(ax, 4.9, 4.75, 4.9, 4.15, color=NAVY)
-    arrow(ax, 7.6, 4.75, 5.9, 4.15, color=NAVY)
-    arrow(ax, 6.25, 3.2, 6.9, 3.2, color=NAVY)
-    arrow(ax, 3.55, 3.2, 2.9, 3.2, color=EMERALD)
-    arrow(ax, 1.6, 4.75, 1.6, 4.15, color=EMERALD)
-    arrow(ax, 9.6, 4.9, 9.95, 3.5, color=SLATE)
-    arrow(ax, 4.9, 2.25, 4.9, 1.8, color=AMBER)
-    arrow(ax, 6.55, 1.08, 7.25, 1.08, color=AMBER)
+    # Key Relationship Arrows (routed cleanly behind/between boxes, zero text overlap)
+    def gutter_arrow(pts, color=NAVY, lw=1.35):
+        xs, ys = zip(*pts)
+        ax.plot(xs[:-1], ys[:-1], color=color, linewidth=lw, zorder=1)
+        ax.plot(xs[-2:], ys[-2:], color=color, linewidth=lw, zorder=1)
+        arrow(ax, pts[-2][0], pts[-2][1], pts[-1][0], pts[-1][1], color=color, lw=lw)
 
-    ax.text(6.0, 0.08, "All foreign-key columns have explicit B-Tree indexes and ON DELETE CASCADE constraints to support instant material erasure.", ha="center", va="center", fontsize=8.0, style="italic", color=SLATE)
+    arrow(ax, 3.10, 6.75, 3.55, 6.75, color=NAVY)        # users -> courses
+    arrow(ax, 6.40, 6.75, 6.85, 6.75, color=NAVY)        # courses -> materials
+    arrow(ax, 9.80, 6.75, 10.20, 6.75, color=AMBER)      # materials -> summaries
+    arrow(ax, 1.45, 5.85, 1.45, 5.20, color=EMERALD)     # users -> attempts
+    arrow(ax, 4.30, 5.85, 4.05, 5.20, color=NAVY)        # courses -> quizzes
+    arrow(ax, 5.20, 4.25, 5.45, 4.25, color=NAVY)        # quizzes -> questions
+    arrow(ax, 2.85, 4.25, 2.60, 4.25, color=EMERALD)     # quizzes -> attempts
+    arrow(ax, 5.60, 5.85, 9.10, 5.20, color=AMBER)       # courses -> study_plan_steps
+    arrow(ax, 10.45, 4.25, 10.70, 4.25, color=AMBER)     # study_plan_steps -> tutor_messages
+    gutter_arrow([(0.55, 5.85), (0.55, 5.52), (0.10, 5.52), (0.10, 2.85), (1.35, 2.85), (1.35, 2.50)], color=CRIMSON) # users -> revoked_tokens
+    gutter_arrow([(2.72, 5.85), (2.72, 2.85), (4.05, 2.85), (4.05, 2.50)], color=CRIMSON) # users -> security_audit_logs
+    gutter_arrow([(7.92, 5.85), (7.92, 2.85), (6.70, 2.85), (6.70, 2.50)], color=SLATE)   # materials -> ai_jobs
+    gutter_arrow([(4.50, 3.25), (4.50, 2.95), (9.25, 2.95), (9.25, 2.50)], color=EMERALD) # quizzes -> quiz_challenges
+    arrow(ax, 10.45, 1.62, 10.70, 1.62, color=EMERALD)   # quiz_challenges -> challenge_participants
+
+    # Color Legend + Footnote
+    legend_items = [
+        (NAVY, "Core Academic"),
+        (AMBER, "AI Summaries, Study Plan & Tutor"),
+        (EMERALD, "Assessment & Peer Learning"),
+        (CRIMSON, "OWASP Security & Audit"),
+        (SLATE, "Async Job Queue"),
+    ]
+    lx = 1.15
+    for col, lbl in legend_items:
+        ax.add_patch(FancyBboxPatch((lx, 0.30), 0.22, 0.16, boxstyle="round,pad=0.01,rounding_size=0.04", facecolor=col, edgecolor=col))
+        ax.text(lx + 0.30, 0.38, lbl, ha="left", va="center", fontsize=7.6, color=NAVY, fontweight="medium")
+        lx += 2.25 if len(lbl) < 22 else 2.65
+
+    ax.text(6.6, 0.08, "All foreign-key columns have explicit B-Tree indexes and ON DELETE CASCADE constraints to enforce privacy and instant data erasure.", ha="center", va="center", fontsize=7.8, style="italic", color=SLATE)
 
     plt.tight_layout()
     plt.savefig(FIG_DIR / "fig_03_erd.png", dpi=300, bbox_inches="tight")
