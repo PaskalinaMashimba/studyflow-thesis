@@ -1,7 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { executeWithSchemaValidationAndRetry } from './aiProvider.js';
+import { executeWithSchemaValidationAndRetry, invokeGeminiResilient } from './aiProvider.js';
 
 export const studyPlanSchema = z.object({
   steps: z
@@ -203,38 +203,35 @@ export async function generateCourseStudyPlan(
     };
   }
 
-  const { data } = await executeWithSchemaValidationAndRetry(
-    studyPlanSchema,
-    async (repairHint) => {
-      const prompt = [
-        `You are a calm, supportive study coach. Break down the subject "${courseName}" into 4 small, step-by-step learning milestones based ONLY on the teacher's notes below.`,
-        'Order the steps from beginner foundations -> medium core concepts -> expert application so a student is not overwhelmed.',
-        'For each step return: title (short & clear), target_level (beginner|medium|expert), topic_tag (2-4 words), summary (1-2 clear sentences), key_points (2-3 bite-sized focus items).',
-        repairHint ? `Fix previous JSON validation error: ${repairHint}` : '',
-        '--- TEACHER NOTES ---',
-        combinedText,
-      ]
-        .filter(Boolean)
-        .join('\n\n');
+  try {
+    const { data } = await executeWithSchemaValidationAndRetry(
+      studyPlanSchema,
+      async (repairHint) => {
+        const prompt = [
+          `You are a calm, supportive study coach. Break down the subject "${courseName}" into 4 small, step-by-step learning milestones based ONLY on the teacher's notes below.`,
+          'Order the steps from beginner foundations -> medium core concepts -> expert application so a student is not overwhelmed.',
+          'For each step return ONLY valid JSON matching { "steps": [{ "title", "target_level", "topic_tag", "summary", "key_points" }] }.',
+          'For each step: title (short & clear), target_level (beginner|medium|expert), topic_tag (2-4 words), summary (1-2 clear, simple sentences), key_points (2-3 bite-sized shortcuts or exam differentiation points).',
+          repairHint ? `Fix previous JSON validation error: ${repairHint}` : '',
+          '--- TEACHER NOTES ---',
+          combinedText,
+        ]
+          .filter(Boolean)
+          .join('\n\n');
 
-      const interaction = await client.interactions.create({
-        model: env.GEMINI_MODEL || 'gemini-4-hydrogen',
-        input: prompt,
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
-          schema: STUDY_PLAN_JSON_SCHEMA,
-        },
-      });
-      if (!interaction.output_text) {
-        throw new Error('Empty study plan response from Gemini.');
-      }
-      return interaction.output_text;
-    },
-    1
-  );
+        return invokeGeminiResilient(client, prompt, STUDY_PLAN_JSON_SCHEMA);
+      },
+      1
+    );
 
-  return { plan: data, provider: 'gemini' };
+    return { plan: data, provider: 'gemini' };
+  } catch (err) {
+    console.warn('[StudyPlan] Falling back to local planner:', err instanceof Error ? err.message : err);
+    return {
+      plan: buildLocalStudyPlan(courseName, combinedText),
+      provider: 'extractive-fallback',
+    };
+  }
 }
 
 export interface TutorAnswer {
@@ -386,14 +383,15 @@ export async function answerTutorQuestion(
     .filter(Boolean)
     .join('\n\n');
 
-  const interaction = await client.interactions.create({
-    model: env.GEMINI_MODEL || 'gemini-4-hydrogen',
-    input: prompt,
-  });
-
-  return {
-    reply: interaction.output_text || 'Please try rephrasing your question.',
-    citations: materials.slice(0, 2).map((m) => ({ materialTitle: m.title, authorName: m.authorName })),
-    provider: 'gemini',
-  };
+  try {
+    const reply = await invokeGeminiResilient(client, prompt);
+    return {
+      reply: reply || 'Please try rephrasing your question.',
+      citations: materials.slice(0, 2).map((m) => ({ materialTitle: m.title, authorName: m.authorName })),
+      provider: 'gemini',
+    };
+  } catch (err) {
+    console.warn('[Tutor] Falling back to local tutor:', err instanceof Error ? err.message : err);
+    return answerLocallyFromMaterials(courseName, question, materials, currentSteps);
+  }
 }

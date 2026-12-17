@@ -418,26 +418,81 @@ function getGeminiClient(): GoogleGenAI | null {
   return new GoogleGenAI({ apiKey: key });
 }
 
+export async function invokeGeminiResilient(
+  client: GoogleGenAI,
+  prompt: string,
+  jsonSchema?: Record<string, unknown>
+): Promise<string> {
+  const primaryModel = env.GEMINI_MODEL || 'gemini-4-hydrogen';
+  const fallbackModel = 'gemini-3.5-flash-lite';
+
+  // 1. Primary: Modern Interactions API on gemini-4-hydrogen
+  try {
+    const interaction = await client.interactions.create({
+      model: primaryModel,
+      input: prompt,
+      ...(jsonSchema
+        ? {
+            response_format: {
+              type: 'text' as const,
+              mime_type: 'application/json',
+              schema: jsonSchema,
+            },
+          }
+        : {}),
+    });
+    const text = interaction.output_text;
+    if (text) return text;
+  } catch (err) {
+    console.warn(`[Gemini] ${primaryModel} interactions failed, retrying fallback:`, err instanceof Error ? err.message : err);
+  }
+
+  // 2. Secondary: Fast free-tier Interactions API fallback (gemini-3.5-flash-lite)
+  try {
+    const interaction = await client.interactions.create({
+      model: fallbackModel,
+      input: prompt,
+      ...(jsonSchema
+        ? {
+            response_format: {
+              type: 'text' as const,
+              mime_type: 'application/json',
+              schema: jsonSchema,
+            },
+          }
+        : {}),
+    });
+    const text = interaction.output_text;
+    if (text) return text;
+  } catch (err) {
+    console.warn(`[Gemini] ${fallbackModel} interactions failed, trying generateContent:`, err instanceof Error ? err.message : err);
+  }
+
+  // 3. Tertiary: Direct generateContent endpoint on primary model (handles temporary Interactions 503 spikes)
+  const genRes = await client.models.generateContent({
+    model: primaryModel,
+    contents: prompt,
+    ...(jsonSchema
+      ? {
+          config: {
+            responseMimeType: 'application/json',
+          },
+        }
+      : {}),
+  });
+  const text = genRes.text;
+  if (!text) {
+    throw new Error('Gemini API returned an empty text output.');
+  }
+  return text;
+}
+
 async function callGeminiStructured(
   client: GoogleGenAI,
   prompt: string,
   jsonSchema: Record<string, unknown>
 ): Promise<string> {
-  const interaction = await client.interactions.create({
-    model: env.GEMINI_MODEL || 'gemini-4-hydrogen',
-    input: prompt,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: jsonSchema,
-    },
-  });
-
-  const text = interaction.output_text;
-  if (!text) {
-    throw new Error('Gemini API returned an empty text output.');
-  }
-  return text;
+  return invokeGeminiResilient(client, prompt, jsonSchema);
 }
 
 export async function generateStructuredSummary(

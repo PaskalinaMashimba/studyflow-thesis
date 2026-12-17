@@ -1,7 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { executeWithSchemaValidationAndRetry } from './aiProvider.js';
+import { executeWithSchemaValidationAndRetry, invokeGeminiResilient } from './aiProvider.js';
 
 export type SupportedCountry =
   | 'Poland'
@@ -500,18 +500,7 @@ export async function generateCareerInsights(params: {
           .filter(Boolean)
           .join('\n');
 
-        const interaction = await ai.interactions.create({
-          model: env.GEMINI_MODEL,
-          input: prompt,
-          response_format: {
-            type: 'text',
-            mime_type: 'application/json',
-          },
-        });
-        const outputs = (interaction as unknown as { outputs?: Array<{ type?: string; text?: string }> }).outputs ?? [];
-        const textOut = outputs.find((o) => o.type === 'text' && typeof o.text === 'string')?.text;
-        if (!textOut) throw new Error('Empty Gemini response');
-        return textOut;
+        return invokeGeminiResilient(ai, prompt, { type: 'object' });
       },
       1
     );
