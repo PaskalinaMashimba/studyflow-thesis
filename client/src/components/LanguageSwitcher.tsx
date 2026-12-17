@@ -18,7 +18,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         padding: compact ? '0.18rem 0.25rem' : '0.22rem 0.3rem',
       }}
     >
-      <Globe size={14} color="var(--gray-mid)" aria-hidden="true" style={{ marginInlineStart: '0.35rem' }} />
+      <Globe size={14} color="var(--gray-accent)" aria-hidden="true" style={{ marginInlineStart: '0.35rem' }} />
       <button
         type="button"
         onClick={() => setLang('en')}
@@ -30,7 +30,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
           fontSize: '0.78rem',
           fontWeight: 700,
           cursor: 'pointer',
-          background: lang === 'en' ? 'var(--gray-mid)' : 'transparent',
+          background: lang === 'en' ? 'var(--gray-accent)' : 'transparent',
           color: lang === 'en' ? '#ffffff' : 'var(--gray-dark)',
         }}
       >
@@ -47,7 +47,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
           fontSize: '0.78rem',
           fontWeight: 700,
           cursor: 'pointer',
-          background: lang === 'pl' ? 'var(--gray-mid)' : 'transparent',
+          background: lang === 'pl' ? 'var(--gray-accent)' : 'transparent',
           color: lang === 'pl' ? '#ffffff' : 'var(--gray-dark)',
         }}
       >

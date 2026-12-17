@@ -127,6 +127,18 @@ const DEFAULT_COUNTRIES = [
   'European Union',
 ];
 
+const COUNTRY_LABELS_PL: Record<string, string> = {
+  Poland: 'Polska',
+  Germany: 'Niemcy',
+  'United Kingdom': 'Wielka Brytania',
+  'United States': 'Stany Zjednoczone',
+  Netherlands: 'Holandia',
+  Tanzania: 'Tanzania',
+  'European Union': 'Unia Europejska',
+};
+
+const formatCountryLabel = (c: string, lang: 'en' | 'pl') => (lang === 'pl' ? COUNTRY_LABELS_PL[c] ?? c : c);
+
 type SubjectTab = 'materials' | 'plan' | 'quizzes' | 'progress' | 'career';
 
 export function CourseWorkspacePage() {
@@ -870,7 +882,7 @@ export function CourseWorkspacePage() {
               <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>{data.course.name}</div>
             </div>
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', fontWeight: 600 }}>
-              <Globe size={16} color="var(--gray-mid)" aria-hidden="true" />
+              <Globe size={16} color="var(--gray-accent)" aria-hidden="true" />
               <span>{t('countryLabel')}</span>
               <select
                 aria-label={t('countryLabel')}
@@ -880,7 +892,7 @@ export function CourseWorkspacePage() {
               >
                 {(careerData?.supportedCountries ?? DEFAULT_COUNTRIES).map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {formatCountryLabel(c, lang)}
                   </option>
                 ))}
               </select>
@@ -931,7 +943,7 @@ export function CourseWorkspacePage() {
 
                 <div className="card">
                   <h3 className="card-title" style={{ fontSize: '1.02rem' }}>
-                    {t('whatToFocus')} ({careerData.country})
+                    {t('whatToFocus')} ({formatCountryLabel(careerData.country, lang)})
                   </h3>
                   <ul style={{ margin: '0 0 0 1.2rem', padding: 0, color: 'var(--gray-dark)' }}>
                     {careerData.insights.employmentFocus.map((item, idx) => (
@@ -946,7 +958,7 @@ export function CourseWorkspacePage() {
               <div className="grid-2">
                 <div className="card">
                   <h3 className="card-title" style={{ fontSize: '1.02rem' }}>
-                    {t('targetRoles')} · {careerData.country}
+                    {t('targetRoles')} · {formatCountryLabel(careerData.country, lang)}
                   </h3>
                   <div className="flex-wrap-gap" style={{ marginBottom: '0.9rem' }}>
                     {careerData.insights.targetRoles.map((role) => (
