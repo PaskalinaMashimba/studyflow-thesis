@@ -25,6 +25,14 @@ interface AdminOverview {
     attemptCount: number;
     createdAt: string;
   }>;
+  auditLogs?: Array<{
+    id: number;
+    eventType: string;
+    outcome: string;
+    ipAddress: string;
+    detail: string;
+    createdAt: string;
+  }>;
 }
 
 export function AdminPage() {
@@ -174,6 +182,36 @@ export function AdminPage() {
           </tbody>
         </table>
       </div>
+
+      {data.auditLogs && data.auditLogs.length > 0 && (
+        <div tabIndex={0} role="region" aria-labelledby="admin-audit-caption" className="table-wrapper">
+          <table className="sf-table">
+            <caption id="admin-audit-caption">Recent Security Audit Log ({data.auditLogs.length})</caption>
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Outcome</th>
+                <th>Detail</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.auditLogs.map((log) => (
+                <tr key={log.id}>
+                  <th className="mono" style={{ fontSize: '0.84rem' }}>{log.eventType}</th>
+                  <td data-label="Outcome">
+                    <span className={`badge ${log.outcome === 'success' ? 'badge-medium' : 'badge-weak'}`}>
+                      {log.outcome}
+                    </span>
+                  </td>
+                  <td data-label="Detail">{log.detail}</td>
+                  <td data-label="Time">{new Date(log.createdAt).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

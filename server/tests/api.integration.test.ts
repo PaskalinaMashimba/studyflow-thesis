@@ -177,4 +177,16 @@ describe('StudyFlow REST API end-to-end integration', () => {
       .set('Authorization', `Bearer ${token1}`);
     expect(quizCheck.status).toBe(404);
   });
+
+  it('revokes JWT server-side on logout so reused tokens are rejected with 401', async () => {
+    const outRes = await request(app)
+      .post('/api/auth/logout')
+      .set('Authorization', `Bearer ${token2}`);
+    expect(outRes.status).toBe(200);
+
+    const reused = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${token2}`);
+    expect(reused.status).toBe(401);
+  });
 });

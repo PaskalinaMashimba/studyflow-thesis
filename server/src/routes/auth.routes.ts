@@ -2,15 +2,22 @@ import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 import { z } from 'zod';
 import { query } from '../db/pool.js';
-import { requireAuth, signToken } from '../middleware/auth.js';
+import { requireAuth, revokeToken, signToken } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { getClientIp, recordSecurityEvent } from '../services/auditService.js';
 
 export const authRouter = Router();
 
 const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(100),
   email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
-  password: z.string().min(8, 'Password must be at least 8 characters').max(128),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(128)
+    .refine((v) => /[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v), {
+      message: 'Password must include uppercase, lowercase, and at least one number.',
+    }),
 });
 
 const loginSchema = z.object({
@@ -49,6 +56,13 @@ authRouter.post('/register', async (req, res, next) => {
     };
 
     const token = signToken(user);
+    await recordSecurityEvent({
+      userId: user.id,
+      eventType: 'REGISTER',
+      outcome: 'success',
+      ipAddress: getClientIp(req),
+      detail: `Registered account ${user.email}`,
+    });
     res.status(201).json({
       token,
       user: { ...user, createdAt: row.created_at },
@@ -77,15 +91,35 @@ authRouter.post('/login', async (req, res, next) => {
 
     const row = result.rows[0];
     if (!row) {
+      await recordSecurityEvent({
+        eventType: 'LOGIN_FAILED',
+        outcome: 'failure',
+        ipAddress: getClientIp(req),
+        detail: `Unknown email ${body.email}`,
+      });
       throw new AppError(401, 'Invalid email or password.');
     }
 
     if (!row.is_active) {
+      await recordSecurityEvent({
+        userId: Number(row.id),
+        eventType: 'LOGIN_FAILED',
+        outcome: 'failure',
+        ipAddress: getClientIp(req),
+        detail: 'Suspended account login attempt',
+      });
       throw new AppError(403, 'This account has been deactivated by an administrator.');
     }
 
     const valid = await bcrypt.compare(body.password, row.password_hash);
     if (!valid) {
+      await recordSecurityEvent({
+        userId: Number(row.id),
+        eventType: 'LOGIN_FAILED',
+        outcome: 'failure',
+        ipAddress: getClientIp(req),
+        detail: 'Invalid password',
+      });
       throw new AppError(401, 'Invalid email or password.');
     }
 
@@ -97,6 +131,13 @@ authRouter.post('/login', async (req, res, next) => {
     };
 
     const token = signToken(user);
+    await recordSecurityEvent({
+      userId: user.id,
+      eventType: 'LOGIN_SUCCESS',
+      outcome: 'success',
+      ipAddress: getClientIp(req),
+      detail: `Signed in (${user.role})`,
+    });
     res.json({
       token,
       user: { ...user, createdAt: row.created_at },
@@ -135,7 +176,20 @@ authRouter.get('/me', requireAuth, async (req, res, next) => {
   }
 });
 
-authRouter.post('/logout', requireAuth, (_req, res) => {
-  // Stateless JWT logout acknowledgement; client clears token from storage.
-  res.json({ message: 'Signed out successfully.' });
+authRouter.post('/logout', requireAuth, async (req, res, next) => {
+  try {
+    if (req.user?.jti) {
+      await revokeToken(req.user.jti, req.user.id, req.user.tokenExp);
+    }
+    await recordSecurityEvent({
+      userId: req.user!.id,
+      eventType: 'LOGOUT',
+      outcome: 'success',
+      ipAddress: getClientIp(req),
+      detail: 'JWT token revoked server-side',
+    });
+    res.json({ message: 'Signed out and session token revoked.' });
+  } catch (err) {
+    next(err);
+  }
 });

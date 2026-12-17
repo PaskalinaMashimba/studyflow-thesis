@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
@@ -8,6 +9,8 @@ export interface AuthUser {
   email: string;
   fullName: string;
   role: 'student' | 'admin';
+  jti?: string;
+  tokenExp?: number;
 }
 
 declare global {
@@ -22,18 +25,34 @@ interface JwtPayload {
   sub: string;
   email: string;
   role: 'student' | 'admin';
+  jti?: string;
+  exp?: number;
 }
 
 export function signToken(user: AuthUser): string {
+  const jti = crypto.randomUUID();
   return jwt.sign(
     {
       sub: String(user.id),
       email: user.email,
       role: user.role,
+      jti,
     },
     env.JWT_SECRET,
     { expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions['expiresIn'] }
   );
+}
+
+export async function revokeToken(jti: string, userId: number, expUnix?: number): Promise<void> {
+  const expiresAt = expUnix ? new Date(expUnix * 1000) : new Date(Date.now() + 7 * 24 * 3600 * 1000);
+  await query(
+    `INSERT INTO revoked_tokens (jti, user_id, expires_at)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (jti) DO NOTHING`,
+    [jti, userId, expiresAt.toISOString()]
+  );
+  // Best-effort opportunistic cleanup of expired revocations
+  void query('DELETE FROM revoked_tokens WHERE expires_at < NOW()').catch(() => undefined);
 }
 
 export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -50,6 +69,14 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     if (!Number.isFinite(userId)) {
       res.status(401).json({ error: 'Invalid authentication token.' });
       return;
+    }
+
+    if (decoded.jti) {
+      const revoked = await query('SELECT 1 FROM revoked_tokens WHERE jti = $1', [decoded.jti]);
+      if (revoked.rows.length > 0) {
+        res.status(401).json({ error: 'Session has been signed out. Please sign in again.' });
+        return;
+      }
     }
 
     const result = await query<{
@@ -71,6 +98,8 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       email: row.email,
       fullName: row.full_name,
       role: row.role,
+      jti: decoded.jti,
+      tokenExp: decoded.exp,
     };
     next();
   } catch {

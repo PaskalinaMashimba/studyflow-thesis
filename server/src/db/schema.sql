@@ -215,3 +215,27 @@ CREATE TABLE IF NOT EXISTS tutor_messages (
 
 CREATE INDEX IF NOT EXISTS tutor_messages_course_idx ON tutor_messages (course_id, created_at ASC);
 CREATE INDEX IF NOT EXISTS tutor_messages_user_idx ON tutor_messages (user_id);
+
+-- Server-side JWT revocation list (enables true session invalidation on logout)
+CREATE TABLE IF NOT EXISTS revoked_tokens (
+  jti TEXT PRIMARY KEY,
+  user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  revoked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS revoked_tokens_expires_idx ON revoked_tokens (expires_at);
+
+-- Privacy-preserving security audit trail (never stores passwords or private document contents)
+CREATE TABLE IF NOT EXISTS security_audit_logs (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  event_type TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK (outcome IN ('success', 'failure')),
+  ip_address TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS security_audit_logs_created_idx ON security_audit_logs (created_at DESC);
+CREATE INDEX IF NOT EXISTS security_audit_logs_user_idx ON security_audit_logs (user_id);

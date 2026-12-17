@@ -20,16 +20,21 @@ export function createApp() {
   const app = express();
 
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.use(
+    helmet({
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      crossOriginEmbedderPolicy: false,
+    })
+  );
 
-  const allowedOrigins = env.CORS_ORIGIN.split(',').map((s) => s.trim());
+  const allowedOrigins = env.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean);
   app.use(
     cors({
       origin: (origin, callback) => {
         if (!origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
           callback(null, true);
         } else {
-          callback(null, true);
+          callback(new Error('Origin not allowed by CORS policy'));
         }
       },
       credentials: true,
@@ -47,7 +52,16 @@ export function createApp() {
       legacyHeaders: false,
       message: { error: 'Too many requests. Please slow down and try again shortly.' },
     });
+    const authLimiter = rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 25,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { error: 'Too many authentication attempts. Please wait 15 minutes before retrying.' },
+    });
     app.use('/api', apiLimiter);
+    app.use('/api/auth/login', authLimiter);
+    app.use('/api/auth/register', authLimiter);
   }
 
   app.get('/api/health', async (_req, res) => {

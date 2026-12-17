@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { query } from '../db/pool.js';
 import { requireAdmin, requireAuth } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
+import { getClientIp, recordSecurityEvent } from '../services/auditService.js';
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth, requireAdmin);
@@ -19,7 +20,7 @@ const updateUserSchema = z.object({
  */
 adminRouter.get('/overview', async (_req, res, next) => {
   try {
-    const [statsRes, usersRes] = await Promise.all([
+    const [statsRes, usersRes, auditRes] = await Promise.all([
       query<{
         total_users: string;
         active_users: string;
@@ -58,6 +59,19 @@ adminRouter.get('/overview', async (_req, res, next) => {
         FROM users u
         ORDER BY u.created_at DESC
       `),
+      query<{
+        id: string;
+        event_type: string;
+        outcome: string;
+        ip_address: string;
+        detail: string;
+        created_at: string;
+      }>(`
+        SELECT id, event_type, outcome, ip_address, detail, created_at
+        FROM security_audit_logs
+        ORDER BY created_at DESC
+        LIMIT 25
+      `),
     ]);
 
     const s = statsRes.rows[0];
@@ -82,6 +96,14 @@ adminRouter.get('/overview', async (_req, res, next) => {
         materialCount: Number(u.material_count),
         attemptCount: Number(u.attempt_count),
         createdAt: u.created_at,
+      })),
+      auditLogs: auditRes.rows.map((a) => ({
+        id: Number(a.id),
+        eventType: a.event_type,
+        outcome: a.outcome,
+        ipAddress: a.ip_address,
+        detail: a.detail,
+        createdAt: a.created_at,
       })),
     });
   } catch (err) {
@@ -119,6 +141,13 @@ adminRouter.patch('/users/:id', async (req, res, next) => {
     }
 
     const row = updated.rows[0];
+    await recordSecurityEvent({
+      userId: req.user!.id,
+      eventType: 'ACCOUNT_STATUS_CHANGED',
+      outcome: 'success',
+      ipAddress: getClientIp(req),
+      detail: `Updated user ${row.email} (active=${row.is_active}, role=${row.role})`,
+    });
     res.json({
       user: {
         id: Number(row.id),
